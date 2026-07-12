@@ -47,7 +47,7 @@ let PINBALL_ITEMS = [
   {ic:'🎵',tx:'애교송',balls:15},
   {ic:'💬',tx:'애교대사',balls:15},
   {ic:'💋',tx:'매도멘트',balls:15},
-  {ic:'🔥',tx:'역팬5or꽝쉴드1일',balls:15}
+  {ic:'🔥',tx:'역팬5or꽝쉴드1일|(열혈전용)',balls:15}
 ];
 
 const AEGYO_DATA = [
