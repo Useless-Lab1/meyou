@@ -302,7 +302,11 @@ function buildNaverLadder(){
   const allItems = [...rawItems, ...rawPens];
   const n = allItems.length;
 
-  const shuffled = [...allItems].sort(() => Math.random() - 0.5);
+  const shuffled = [...allItems];
+  for(let i = shuffled.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
 
   const ROWS = Math.max(12, n * 3);
   const conns = [];
