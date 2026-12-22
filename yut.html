@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>윷놀이(테스트) · MEYOU RADIO</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css?v=3">
+<link rel="stylesheet" href="css/animations.css">
+<link rel="stylesheet" href="css/yut.css?v=1">
+</head>
+<body>
+
+<nav class="g-nav">
+  <a class="g-nav-brand" href="index.html">MEYOU RADIO</a>
+  <div class="g-nav-links">
+    <a class="g-nav-link nav-active" href="yut.html">🎎 윷놀이 (비공개 테스트)</a>
+  </div>
+  <a class="g-nav-brand" href="index.html">MEYOU RADIO</a>
+</nav>
+
+<main class="sub-page-wrap yut-page-wrap">
+  <div class="section-head">
+    <div class="section-orn">CHUSEOK SPECIAL · TEST BUILD</div>
+    <div class="section-title-main">윷놀이</div>
+  </div>
+
+  <!-- ══ 설정 화면 ══ -->
+  <div id="yut-setup-screen" class="yut-setup">
+    <div class="yut-setup-card">
+      <div class="yut-setup-group">
+        <div class="yut-setup-label">인원 수</div>
+        <div class="yut-count-btns" id="yut-player-count-btns"></div>
+      </div>
+      <div class="yut-setup-group">
+        <div class="yut-setup-label">플레이어당 말 개수</div>
+        <div class="yut-count-btns" id="yut-piece-count-btns"></div>
+      </div>
+      <div class="yut-setup-group">
+        <div class="yut-setup-label">플레이어 이름</div>
+        <div class="yut-name-grid" id="yut-name-grid"></div>
+      </div>
+      <div class="cta-row" style="justify-content:center;">
+        <button class="btn-primary" onclick="startGame(setupCfg)">🎲 시작하기</button>
+      </div>
+      <div class="yut-rule-note">
+        규칙: 도(1)·개(2)·걸(3)·윷(4)·모(5) · 윷/모/상대 말 잡기 시 추가 턴 · 같은 편 말끼리 겹치면 업기 · 모서리(5·10·15)에서 지름길 선택 가능 · 낙(무효) 확률 존재
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 게임 화면 ══ -->
+  <div id="yut-game-screen" style="display:none;">
+    <div class="yut-turn-banner" id="yut-turn-banner"></div>
+
+    <div class="yut-game-layout">
+      <div class="yut-board-col">
+        <div class="yut-board-wrap">
+          <div class="yut-board" id="yut-board"></div>
+        </div>
+
+        <div class="yut-sticks-area">
+          <div class="yut-stick face-round"><div class="yut-stick-face yut-stick-round"></div><div class="yut-stick-face yut-stick-flat"></div></div>
+          <div class="yut-stick face-round"><div class="yut-stick-face yut-stick-round"></div><div class="yut-stick-face yut-stick-flat"></div></div>
+          <div class="yut-stick face-round"><div class="yut-stick-face yut-stick-round"></div><div class="yut-stick-face yut-stick-flat"></div></div>
+          <div class="yut-stick face-round"><div class="yut-stick-face yut-stick-round"></div><div class="yut-stick-face yut-stick-flat"></div></div>
+        </div>
+
+        <div class="yut-result-badge" id="yut-result-badge"></div>
+
+        <div class="cta-row" style="justify-content:center;">
+          <button class="btn-primary" id="yut-throw-btn" onclick="doThrow()">🎲 윷 던지기</button>
+          <button class="btn-ghost" onclick="backToSetup()">↺ 처음부터</button>
+        </div>
+      </div>
+
+      <div class="yut-side-col">
+        <div class="yut-action-box" id="yut-action-box"></div>
+        <div class="yut-players-panel" id="yut-players-panel"></div>
+        <div class="yut-log-panel">
+          <div class="yut-log-title">진행 기록</div>
+          <div class="yut-log" id="yut-log"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ══ 승리 모달 ══ -->
+<div class="modal-overlay" id="yut-win-overlay">
+  <div class="modal-box">
+    <div class="modal-title" id="yut-win-name">승리!</div>
+    <div class="modal-sub">모든 말이 골인했습니다 🎉</div>
+    <div class="cta-row" style="justify-content:center;">
+      <button class="btn-primary" onclick="backToSetup()">새 게임 시작</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/yut.js?v=1"></script>
+</body>
+</html>

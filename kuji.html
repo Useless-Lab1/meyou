@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>미유쿠지 · MEYOU RADIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css?v=3">
+<link rel="stylesheet" href="css/animations.css">
+<link rel="stylesheet" href="css/kuji.css?v=3">
+</head>
+<body class="kuji-body">
+
+<nav class="g-nav kuji-nav">
+  <a class="g-nav-brand" href="index.html">MEYOU RADIO</a>
+  <div class="g-nav-links">
+    <a class="g-nav-link " href="ladder.html">🌻 사다리</a>
+    <a class="g-nav-link " href="pinball.html">🌻 핀볼</a>
+    <a class="g-nav-link " href="reaction.html">🌻 리액션</a>
+    <a class="g-nav-link nav-active" href="kuji.html">🎄 크리스마스 이벤트</a>
+  </div>
+  <a class="g-nav-brand" href="index.html">MEYOU RADIO</a>
+</nav>
+
+<div id="kuji-snow-layer" class="kuji-snow-layer" aria-hidden="true"></div>
+
+<main class="kuji-page-wrap">
+
+  <!-- ══ 세팅 화면 ══ -->
+  <div id="kuji-step-config" class="kuji-step kuji-step-config">
+    <img class="kuji-title-banner kuji-title-banner-sm" src="assets/kuji/title-banner-xmas.png" alt="미유쿠지 크리스마스 에디션">
+    <div class="kuji-setup-card">
+      <div class="kuji-setup-cols">
+        <div class="kuji-setup-group">
+          <div class="kuji-setup-label">등수 개수</div>
+          <div class="kuji-count-btns" id="kuji-tier-count-btns"></div>
+        </div>
+        <div class="kuji-setup-group">
+          <div class="kuji-setup-label">효과음</div>
+          <div id="kuji-sound-grid" class="kuji-sound-grid"></div>
+        </div>
+      </div>
+
+      <div class="kuji-setup-group">
+        <div class="kuji-setup-label">등수별 구성 (위에서부터 높은 등수)</div>
+        <div id="kuji-tier-rows" class="kuji-tier-rows"></div>
+        <div class="kuji-tier-hint">1등에 가까울수록 더 화려한 연출로 열려요.</div>
+      </div>
+
+      <div class="cta-row" style="justify-content:center;">
+        <button class="btn-primary" id="kuji-start-btn">🎉 뽑기판 만들기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 뽑기 화면 ══ -->
+  <div id="kuji-step-play" class="kuji-step kuji-step-play" style="display:none;">
+    <div class="kuji-play-top">
+      <img class="kuji-title-banner kuji-title-banner-xs kuji-title-banner-center" src="assets/kuji/title-banner-xmas.png" alt="미유쿠지">
+      <div class="kuji-top-right">
+        <div class="kuji-top-right-row">
+          <div class="kuji-stock-label">남은 수량 <b id="kuji-stock-remaining">0</b> / <span id="kuji-stock-total">0</span></div>
+          <button class="btn-ghost kuji-small-btn" id="kuji-new-btn">새로 만들기</button>
+          <button class="btn-ghost kuji-small-btn" id="kuji-restart-btn">동일조건 재시작</button>
+        </div>
+        <div class="kuji-tier-filter" id="kuji-tier-filter" onclick="kujiToggleTierBlur()"></div>
+      </div>
+    </div>
+
+    <div id="kuji-ticket-board" class="kt-ticket-grid"></div>
+
+    <div class="cta-row" style="justify-content:center;">
+      <button class="btn-primary" id="kuji-random-btn">🎲 랜덤 뽑기</button>
+    </div>
+  </div>
+</main>
+
+<!-- ══ 티켓 개봉 연출 (40조각 롤링 커브 + 반짝) ══ -->
+<section class="kt-overlay" id="kt-overlay" role="dialog" aria-modal="true" aria-label="티켓 개봉" aria-hidden="true">
+  <button class="kt-close" id="kt-close" aria-label="닫기">×</button>
+  <div class="kt-stage" id="kt-stage">
+    <div class="kt-number-strip" id="kt-selected-number" aria-label="선택 번호"></div>
+    <img class="kt-base" src="assets/kuji/ticket-base.png" alt="">
+    <div class="kt-window">
+      <img class="kt-inner" src="assets/kuji/ticket-inner.png" alt="">
+      <span class="kt-rank" id="kt-rank"></span>
+      <span class="kt-prize-text" id="kt-prize-text"></span>
+      <img class="kt-cover" id="kt-cover" src="assets/kuji/ticket-cover-v2.png" alt="닫힌 쿠지 티켓">
+      <div class="kt-fold" id="kt-fold"></div>
+      <div class="kt-edge" id="kt-edge"></div>
+    </div>
+  </div>
+  <img class="kt-fx" id="kt-fx" src="assets/kuji/fx-high-beam.png" alt="">
+  <div class="kt-flash" id="kt-flash"></div>
+  <div class="kt-result" id="kt-result" aria-live="polite">
+    <div class="kt-result-card">
+      <img id="kt-result-prize-img" src="assets/kuji/prize-card-rank7.png" alt="">
+      <span class="kt-result-rank" id="kt-result-rank"></span>
+      <span class="kt-result-prize" id="kt-result-prize"></span>
+    </div>
+    <h2>축하합니다!</h2>
+  </div>
+</section>
+
+<script src="js/kuji.js?v=3"></script>
+</body>
+</html>

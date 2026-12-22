@@ -290,6 +290,45 @@ function togglePenalty(i){
 function clearPenalties(){ selPenalties=[]; renderPenalties(); }
 
 // ════ NAVER LADDER ════
+// 사다리 가로줄(가로 연결선) 생성
+// - 짝수/홀수 행마다 검사하는 열 쌍을 번갈아가며(0-1,2-3 / 1-2,3-4 ...) 독립적으로 판정해서
+//   "왼쪽 열이 먼저 자리를 선점하는" 편향을 없앰
+// - 생성 후 모든 세로줄에 최소 1개의 가로줄은 걸리도록 보정해서
+//   특정 번호가 가로줄을 한 번도 안 만나 항상 제자리로 당첨되는 상황을 방지
+function generateLadderConns(n, ROWS){
+  const conns = [];
+  for(let row = 0; row < ROWS; row++){
+    const startCol = row % 2;
+    for(let col = startCol; col < n - 1; col += 2){
+      if(Math.random() < 0.5) conns.push({row, col});
+    }
+  }
+
+  const touched = new Array(n).fill(false);
+  conns.forEach(c => { touched[c.col] = true; touched[c.col + 1] = true; });
+
+  const hasConflict = (row, col) => conns.some(c => c.row === row && Math.abs(c.col - col) <= 1);
+
+  for(let col = 0; col < n; col++){
+    if(touched[col]) continue;
+    const candidates = [];
+    if(col > 0) candidates.push(col - 1);
+    if(col < n - 1) candidates.push(col);
+    candidates.sort(() => Math.random() - 0.5);
+    const rowsShuffled = Array.from({length: ROWS}, (_, i) => i).sort(() => Math.random() - 0.5);
+
+    for(const c of candidates){
+      const openRow = rowsShuffled.find(row => !hasConflict(row, c));
+      if(openRow !== undefined){
+        conns.push({row: openRow, col: c});
+        touched[c] = true; touched[c + 1] = true;
+        break;
+      }
+    }
+  }
+  return conns;
+}
+
 function buildNaverLadder(){
   // 이전 실행 잔여 애니메이션·타이머 무조건 정리
   if(nlRafId){ cancelAnimationFrame(nlRafId); nlRafId = null; }
@@ -309,16 +348,7 @@ function buildNaverLadder(){
   }
 
   const ROWS = Math.max(12, n * 3);
-  const conns = [];
-  for(let row = 0; row < ROWS; row++){
-    const used = new Set();
-    for(let col = 0; col < n - 1; col++){
-      if(!used.has(col) && !used.has(col+1) && Math.random() < 0.45){
-        conns.push({row, col});
-        used.add(col); used.add(col+1);
-      }
-    }
-  }
+  const conns = generateLadderConns(n, ROWS);
 
   const mapping = [];
   for(let start = 0; start < n; start++){

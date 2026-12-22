@@ -1,0 +1,194 @@
+/* ════════════════════ 미유쿠지 페이지 전용 스타일 (크리스마스 에디션 · 지류 전용) ════════════════════ */
+
+html:has(.kuji-body), body.kuji-body{ height:100%; overflow:hidden; }
+
+body.kuji-body{
+  background:
+    linear-gradient(180deg, rgba(5,8,18,.82), rgba(5,8,18,.9)),
+    url('../assets/kuji/bg-christmas-scene.jpg') center/cover no-repeat;
+  display:flex; flex-direction:column;
+}
+
+.kuji-nav{ flex:0 0 auto; }
+
+.kuji-page-wrap{
+  flex:1 1 auto; min-height:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  max-width:980px; width:100%; margin:0 auto; padding:10px 16px; position:relative; z-index:1;
+  box-sizing:border-box;
+}
+.kuji-page-wrap.kuji-play-mode{ max-width:1800px; width:97vw; padding:8px 14px; }
+
+.kuji-step{ width:100%; display:flex; flex-direction:column; align-items:center; min-height:0; }
+
+/* ── 눈 내리는 모션 ── */
+.kuji-snow-layer{ position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+.kuji-snowflake{
+  position:absolute; top:-5%; border-radius:50%;
+  background:radial-gradient(circle,#fff,rgba(255,255,255,.2) 70%);
+  opacity:.85; animation-name:kuji-snow-fall; animation-timing-function:linear; animation-iteration-count:infinite;
+}
+@keyframes kuji-snow-fall{
+  0%{ transform:translate(0,0); }
+  100%{ transform:translate(var(--drift,0px), 110vh); }
+}
+
+/* ── 타이틀 배너 ── */
+.kuji-title-banner{ height:auto; filter:drop-shadow(0 6px 14px rgba(0,0,0,.45)); }
+.kuji-title-banner-sm{ width:min(340px,70%); margin-bottom:10px; }
+.kuji-title-banner-xs{ width:195px; }
+
+/* ── 세팅 화면 ── */
+.kuji-setup-card{
+  width:min(680px,100%);
+  background:linear-gradient(160deg,#14203e 0%,#1a2d50 100%);
+  border:1.5px solid rgba(143,168,196,.3); border-radius:20px; padding:18px 22px;
+  max-height:70vh; overflow-y:auto;
+}
+.kuji-setup-cols{ display:grid; grid-template-columns:1fr 1.4fr; gap:16px; margin-bottom:16px; }
+@media (max-width:640px){ .kuji-setup-cols{ grid-template-columns:1fr; } }
+.kuji-setup-group{ margin-bottom:14px; }
+.kuji-setup-label{ font-size:12px; color:var(--slate); letter-spacing:.5px; margin-bottom:8px; font-weight:500; }
+
+.kuji-count-btns{ display:flex; gap:6px; flex-wrap:wrap; }
+.kuji-count-btn{
+  flex:1; min-width:34px; padding:7px 0; border-radius:10px;
+  border:1.5px solid rgba(143,168,196,.25); background:rgba(255,255,255,.03);
+  color:var(--ink); font-size:13px; font-weight:500; cursor:pointer; transition:all .15s ease;
+}
+.kuji-count-btn:hover{ border-color:var(--accent); }
+.kuji-count-btn.active{ background:var(--accent); color:var(--mist); border-color:var(--accent); font-weight:700; }
+
+.kuji-tier-rows{ display:flex; flex-direction:column; gap:6px; max-height:26vh; overflow-y:auto; padding-right:4px; }
+.kuji-tier-row{
+  display:grid; grid-template-columns:44px 64px 1fr; gap:6px; align-items:center;
+  border:1.5px solid rgba(143,168,196,.2); border-radius:10px; padding:6px 10px;
+  background:rgba(255,255,255,.02);
+}
+.kuji-tier-rank{ font-family:'Gowun Batang',serif; font-weight:700; color:var(--gold); font-size:13px; text-align:center; }
+.kuji-tier-row input{
+  background:rgba(255,255,255,.04); border:1.5px solid rgba(143,168,196,.25); border-radius:8px;
+  color:var(--ink); font-family:inherit; font-size:12.5px; padding:6px 8px; outline:none; width:100%;
+}
+.kuji-tier-row input:focus{ border-color:var(--accent); }
+.kuji-tier-row .kuji-qty-input{ text-align:center; }
+.kuji-tier-hint{ margin-top:6px; font-size:11px; color:var(--smoky); text-align:center; }
+
+.kuji-sound-grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+.kuji-sound-chip{
+  display:flex; flex-direction:column; align-items:center; gap:2px;
+  border:1.5px solid rgba(143,168,196,.25); border-radius:10px; padding:6px 3px;
+  background:rgba(255,255,255,.03); cursor:pointer; transition:all .15s;
+}
+.kuji-sound-chip:hover{ border-color:var(--accent); }
+.kuji-sound-chip.active{ background:var(--accent); border-color:var(--accent); }
+.kuji-sound-chip.active .kuji-sound-name{ color:var(--mist); }
+.kuji-sound-num{ font-size:10px; color:var(--smoky); }
+.kuji-sound-name{ font-size:9.5px; color:var(--ink); text-align:center; line-height:1.2; }
+.kuji-sound-play{ font-size:12px; }
+
+/* ── 플레이 화면 (스크롤 없이 한 화면) ── */
+.kuji-step-play{ height:100%; justify-content:flex-start; gap:8px; }
+.kuji-play-top{ position:relative; display:flex; align-items:flex-start; justify-content:flex-end; flex-wrap:wrap; gap:8px; width:100%; min-height:34px; }
+.kuji-title-banner-center{ position:absolute; left:50%; top:0; transform:translateX(-50%); }
+
+.kuji-top-right{ display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+.kuji-top-right-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.kuji-stock-label{ font-size:13px; color:var(--slate); white-space:nowrap; }
+.kuji-stock-label b{ color:var(--gold); font-size:17px; }
+.kuji-small-btn{ font-size:11px; padding:6px 12px; white-space:nowrap; }
+
+.kuji-tier-filter{ display:flex; flex-direction:column; align-items:flex-end; gap:3px; cursor:pointer; }
+.kuji-tier-filter-row{ display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end; }
+.kuji-tier-chip{
+  display:inline-flex; align-items:center; gap:4px;
+  font-size:11px; padding:3px 10px 3px 3px; border-radius:14px;
+  border:1.5px solid rgba(143,168,196,.25); color:var(--slate); background:rgba(255,255,255,.02);
+  transition:filter .4s;
+}
+.kuji-tier-chip-badge{ width:18px; height:18px; object-fit:contain; }
+.kuji-tier-chip.sold-out{ opacity:.35; text-decoration:line-through; }
+.kuji-tier-filter.blur-on .kuji-tier-chip{ filter:blur(9px); }
+.kuji-tier-blur-hint{ font-size:10px; color:rgba(255,255,255,.45); text-align:right; transition:opacity .2s; }
+.kuji-tier-blur-hint.hidden{ opacity:0; }
+
+/* ══════════ 티켓 그리드 (닫힌 티켓들, base+cover+번호) ══════════ */
+.kt-ticket-grid{
+  flex:1 1 auto; min-height:0; width:100%;
+  display:grid; gap:10px; align-content:center; justify-content:center; overflow:hidden; padding:6px 0;
+}
+.kt-ticket-grid.scrollable{ overflow-y:auto; align-content:start; }
+.kt-deck{
+  position:relative; width:100%; aspect-ratio:2/1; height:auto;
+  display:grid; place-items:center; border:0; background:none; cursor:pointer;
+  transition:transform .18s; filter:drop-shadow(0 4px 8px rgba(0,0,0,.35));
+}
+.kt-deck:hover{ transform:translateY(-3px) rotate(-1deg); }
+.kt-deck img{ width:100%; height:100%; object-fit:contain; position:absolute; inset:0; }
+.kt-deck img:nth-child(2){ width:76%; height:58.5%; top:20.75%; left:12%; }
+.kt-deck .kt-number-strip{ top:-24%; height:48%; z-index:10; }
+.kt-deck.drawn{ cursor:default; opacity:.55; filter:grayscale(.3) brightness(.75) drop-shadow(0 2px 5px rgba(0,0,0,.3)); }
+.kt-deck.drawn:hover{ transform:none; }
+
+.kt-number-strip{
+  position:absolute; display:flex; align-items:center; justify-content:center;
+  left:50%; transform:translateX(-50%); top:-9%; height:32%; z-index:6; pointer-events:none;
+  filter:drop-shadow(0 2px 1px rgba(97,16,28,.27));
+}
+.kt-number-strip img{ position:static; object-fit:contain; width:auto; height:100%; aspect-ratio:1; margin:0 -3px; }
+
+/* ══════════ 개봉 연출 오버레이 ══════════ */
+.kt-overlay{
+  position:fixed; inset:0; display:none; place-items:center; z-index:200;
+  background:rgba(9,13,11,.83); overflow:hidden; isolation:isolate;
+}
+.kt-overlay.active{ display:grid; }
+.kt-close{
+  position:absolute; top:max(16px,env(safe-area-inset-top)); right:16px;
+  border:1px solid rgba(255,255,255,.27); border-radius:50%; color:#fff;
+  background:rgba(18,25,19,.63); width:42px; height:42px; font-size:23px; cursor:pointer; z-index:12;
+}
+
+.kt-stage{ position:relative; width:min(94vw,860px); aspect-ratio:2/1; perspective:1100px; z-index:2; filter:drop-shadow(0 20px 34px rgba(0,0,0,.75)); }
+.kt-stage.enter{ animation:kt-enter .55s cubic-bezier(.17,.75,.25,1.1) both; }
+@keyframes kt-enter{ from{ opacity:0; transform:scale(.32) rotate(-9deg); } to{ opacity:1; transform:scale(1) rotate(0); } }
+.kt-stage.done{ opacity:.12; filter:blur(4px); transition:opacity .25s,filter .25s; }
+
+.kt-base{ position:absolute; inset:0; width:100%; height:100%; object-fit:fill; }
+.kt-window{ position:absolute; left:12%; top:20.75%; width:76%; height:58.5%; isolation:isolate; perspective:900px; }
+.kt-inner{ position:absolute; inset:0; width:100%; height:100%; object-fit:fill; }
+.kt-rank{ position:absolute; inset:0; top:-6%; display:grid; place-items:center; color:#81222b; font-family:Georgia,'Noto Serif KR',serif; font-size:clamp(28px,9vw,80px); font-weight:900; text-shadow:0 2px 0 #fff6dd; opacity:0; transition:opacity .3s ease; }
+.kt-prize-text{ position:absolute; inset:0; top:46%; display:grid; place-items:center; color:#6b4420; font-family:'Noto Sans KR',sans-serif; font-size:clamp(11px,2.6vw,16px); font-weight:700; opacity:0; padding:0 8%; text-align:center; transition:opacity .3s ease .08s; }
+.kt-cover{ position:absolute; inset:0; width:100%; height:100%; object-fit:fill; z-index:3; will-change:clip-path; }
+.kt-fold{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+.kt-fold-strip{ position:absolute; left:0; top:0; transform-origin:left center; will-change:transform,left,background-position; backface-visibility:visible; background-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-repeat:no-repeat; pointer-events:none; }
+.kt-edge{ position:absolute; top:3%; height:94%; width:3px; background:#fff7d7; z-index:5; opacity:0; box-shadow:0 0 12px 4px rgba(255,228,162,.8); }
+
+.kt-fx{ position:absolute; z-index:6; inset:50% auto auto 50%; width:min(135vw,1100px); height:auto; transform:translate(-50%,-50%) scale(.45); opacity:0; pointer-events:none; mix-blend-mode:screen; }
+.kt-fx.burst{ animation:kt-burst .85s ease-out both; }
+@keyframes kt-burst{ 0%{ opacity:.95; transform:translate(-50%,-50%) scale(.85); } 28%{ opacity:1; transform:translate(-50%,-50%) scale(1.08); } 100%{ opacity:0; transform:translate(-50%,-50%) scale(1.5); } }
+.kt-fx.charge{ animation:kt-gather 2s cubic-bezier(.3,.05,.6,1) forwards; }
+@keyframes kt-gather{
+  0%{ opacity:0; transform:translate(-50%,-50%) scale(.12); }
+  20%{ opacity:.3; transform:translate(-50%,-50%) scale(.2); }
+  55%{ opacity:.5; transform:translate(-50%,-50%) scale(.38); }
+  80%{ opacity:.75; transform:translate(-50%,-50%) scale(.6); }
+  100%{ opacity:.92; transform:translate(-50%,-50%) scale(.85); }
+}
+.kt-flash{ position:absolute; inset:0; z-index:8; pointer-events:none; background:#fff5d0; opacity:0; }
+.kt-flash.go{ animation:kt-flash-anim .78s ease-out; }
+@keyframes kt-flash-anim{ 0%,100%{ opacity:0; } 14%{ opacity:.83; } 30%{ opacity:.08; } 44%{ opacity:.2; } }
+.kt-spark{ position:absolute; z-index:7; left:50%; top:50%; width:clamp(4px,.8vw,10px); aspect-ratio:1; pointer-events:none; background:#fff6bb; clip-path:polygon(50% 0,60% 39%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%); filter:drop-shadow(0 0 10px #f8cc5d); animation:kt-scatter 1.25s cubic-bezier(.12,.6,.25,1) both; }
+.kt-paper{ position:absolute; z-index:7; left:50%; top:50%; width:clamp(15px,3vw,31px); aspect-ratio:1; background-image:url('../assets/kuji/ticket-paper-particles.png'); background-size:600% 300%; pointer-events:none; animation:kt-scatter 1.25s ease-out both; }
+@keyframes kt-scatter{ 0%{ transform:translate(0,0) scale(.2); opacity:1; } 70%{ opacity:1; } 100%{ transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.3); opacity:0; } }
+
+.kt-result{ position:absolute; z-index:9; display:none; place-items:center; text-align:center; gap:5px; width:min(90vw,390px); top:50%; left:50%; transform:translate(-50%,-50%); }
+.kt-result.show{ display:grid; animation:kt-result-anim .55s cubic-bezier(.18,.7,.25,1.15) both; }
+@keyframes kt-result-anim{ from{ opacity:0; transform:translate(-50%,-50%) scale(.55); } to{ opacity:1; transform:translate(-50%,-50%) scale(1); } }
+.kt-result-card{ position:relative; width:min(73vw,280px); aspect-ratio:1; display:grid; place-items:center; filter:drop-shadow(0 0 28px rgba(231,190,109,.4)); }
+.kt-result-card img{ position:absolute; width:100%; height:100%; object-fit:contain; }
+.kt-result-rank{ position:relative; z-index:1; font-size:clamp(26px,8vw,44px); font-weight:900; color:#fff3ce; text-shadow:0 4px 0 #6a101c,0 0 16px rgba(233,180,75,.9); }
+.kt-result-prize{ position:absolute; z-index:1; bottom:8%; font-size:clamp(13px,3.6vw,18px); font-weight:700; color:#ffefb8; padding:0 10%; }
+.kt-result h2{ font-size:22px; margin:0; color:#fff2cc; text-shadow:0 3px 10px rgba(0,0,0,.6); }
+
+@media(prefers-reduced-motion:reduce){ .kt-overlay *,.kt-overlay *::before,.kt-overlay *::after{ animation-duration:.001ms!important; transition-duration:.001ms!important; } }
