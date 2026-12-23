@@ -800,17 +800,10 @@ ktTicketPickAudio.preload = "auto";
 const ktTicketTearAudio = new Audio("assets/kuji/audio/sfx-ticket-tear-2600.wav");
 ktTicketTearAudio.preload = "auto";
 
-// ══════════ 배경음악(인트로~뽑기판 브라우징 구간, 5곡 은은하게 롤링) ══════════
-const KUJI_BGM_PLAYLIST = [
-  "assets/kuji/music/bgm-01-angels-we-have-heard-on-high.mp3",
-  "assets/kuji/music/bgm-02-o-holy-night.mp3",
-  "assets/kuji/music/bgm-03-the-first-noel.mp3",
-  "assets/kuji/music/bgm-04-jingle-bell-flute.mp3",
-  "assets/kuji/music/bgm-05-joy-to-the-world-edm.mp3",
-];
-const kujiBgmAudio = new Audio();
+// ══════════ 배경음악(인트로~뽑기판 브라우징 구간, 은은하게 계속 루프) ══════════
+const kujiBgmAudio = new Audio("assets/kuji/music/bgm-christmas-carol-pop-mix.mp3");
 kujiBgmAudio.preload = "auto";
-let kujiBgmIndex = 0;
+kujiBgmAudio.loop = true;
 let kujiBgmDucked = false; // 뽑기 연출 중(선택~결과 닫힐 때까지) 임시 음소거
 
 // ══════════ 등수별 당첨 음악(티켓이 완전히 뜯어진 순간부터 재생, 1~5등 개별 + 6~7등 공통) ══════════
@@ -892,16 +885,11 @@ function kujiBgmUnduck() {
   kujiBgmDucked = false;
   kujiApplyBgmAudioState();
 }
-function kujiBgmPlayTrack(i) {
-  kujiBgmIndex = ((i % KUJI_BGM_PLAYLIST.length) + KUJI_BGM_PLAYLIST.length) % KUJI_BGM_PLAYLIST.length;
-  kujiBgmAudio.src = KUJI_BGM_PLAYLIST[kujiBgmIndex];
-  kujiBgmAudio.play().catch(() => {});
-}
-kujiBgmAudio.addEventListener("ended", () => kujiBgmPlayTrack(kujiBgmIndex + 1));
-
+let kujiBgmStarted = false;
 function kujiBgmStart() {
-  if (kujiBgmAudio.src) return; // 이미 재생 시작됨
-  kujiBgmPlayTrack(0);
+  if (kujiBgmStarted) return; // 이미 재생 시작됨
+  kujiBgmStarted = true;
+  kujiBgmAudio.play().catch(() => {});
 }
 // 브라우저 자동재생 정책 대응: 페이지 첫 사용자 동작에서 재생 시작(인트로 화면부터 자연스럽게 흐르도록)
 ["pointerdown", "keydown"].forEach((evt) => document.addEventListener(evt, kujiBgmStart, { once: true }));
