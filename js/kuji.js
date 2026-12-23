@@ -725,6 +725,59 @@ ktTicketPickAudio.volume = 0.85;
 const ktTicketTearAudio = new Audio("assets/kuji/audio/sfx-ticket-tear-2600.wav");
 ktTicketTearAudio.preload = "auto";
 ktTicketTearAudio.volume = 0.85;
+
+// ══════════ 배경음악(인트로~뽑기판 브라우징 구간, 5곡 은은하게 롤링) ══════════
+const KUJI_BGM_PLAYLIST = [
+  "assets/kuji/music/bgm-01-angels-we-have-heard-on-high.mp3",
+  "assets/kuji/music/bgm-02-o-holy-night.mp3",
+  "assets/kuji/music/bgm-03-the-first-noel.mp3",
+  "assets/kuji/music/bgm-04-jingle-bell-flute.mp3",
+  "assets/kuji/music/bgm-05-joy-to-the-world-edm.mp3",
+];
+const kujiBgmAudio = new Audio();
+kujiBgmAudio.preload = "auto";
+kujiBgmAudio.volume = 0.35;
+let kujiBgmIndex = 0;
+let kujiBgmUserMuted = false; // 사용자가 직접 누른 음소거 상태
+let kujiBgmDucked = false; // 뽑기 연출 중(선택~결과 닫힐 때까지) 임시 음소거
+
+function kujiBgmApplyMuteState() {
+  kujiBgmAudio.muted = kujiBgmUserMuted || kujiBgmDucked;
+}
+function kujiBgmDuck() {
+  kujiBgmDucked = true;
+  kujiBgmApplyMuteState();
+}
+function kujiBgmUnduck() {
+  kujiBgmDucked = false;
+  kujiBgmApplyMuteState();
+}
+function kujiBgmPlayTrack(i) {
+  kujiBgmIndex = ((i % KUJI_BGM_PLAYLIST.length) + KUJI_BGM_PLAYLIST.length) % KUJI_BGM_PLAYLIST.length;
+  kujiBgmAudio.src = KUJI_BGM_PLAYLIST[kujiBgmIndex];
+  kujiBgmAudio.play().catch(() => {});
+}
+kujiBgmAudio.addEventListener("ended", () => kujiBgmPlayTrack(kujiBgmIndex + 1));
+
+function kujiBgmStart() {
+  if (kujiBgmAudio.src) return; // 이미 재생 시작됨
+  kujiBgmPlayTrack(0);
+}
+// 브라우저 자동재생 정책 대응: 페이지 첫 사용자 동작에서 재생 시작(인트로 화면부터 자연스럽게 흐르도록)
+["pointerdown", "keydown"].forEach((evt) => document.addEventListener(evt, kujiBgmStart, { once: true }));
+
+document.getElementById("kuji-bgm-vol-down").addEventListener("click", () => {
+  kujiBgmAudio.volume = Math.max(0, +(kujiBgmAudio.volume - 0.1).toFixed(2));
+});
+document.getElementById("kuji-bgm-vol-up").addEventListener("click", () => {
+  kujiBgmAudio.volume = Math.min(1, +(kujiBgmAudio.volume + 0.1).toFixed(2));
+});
+document.getElementById("kuji-bgm-mute").addEventListener("click", (e) => {
+  kujiBgmUserMuted = !kujiBgmUserMuted;
+  kujiBgmApplyMuteState();
+  e.currentTarget.textContent = kujiBgmUserMuted ? "🔇" : "🔊";
+  e.currentTarget.classList.toggle("muted", kujiBgmUserMuted);
+});
 const ktStrips = Array.from({ length: 40 }, () => {
   const el = document.createElement("div");
   el.className = "kt-fold-strip";
@@ -1024,6 +1077,7 @@ function openTearReveal(tier, ticketIndex, isLastOne) {
   document.getElementById("kt-selected-number").innerHTML = renderTicketNumber(ticketIndex + 1);
 
   ktReset();
+  kujiBgmDuck(); // 뽑기 선택 순간부터 결과 닫힐 때까지 배경음악 임시 음소거
   const overlay = document.getElementById("kt-overlay");
   overlay.classList.add("active");
   overlay.setAttribute("aria-hidden", "false");
@@ -1050,6 +1104,7 @@ function openTearReveal(tier, ticketIndex, isLastOne) {
 
 function ktCloseOverlay() {
   ktReset();
+  kujiBgmUnduck(); // 상품 칸이 닫히는 시점에 배경음악 복귀
   document.getElementById("kt-overlay").classList.remove("active");
   document.getElementById("kt-overlay").setAttribute("aria-hidden", "true");
 }

@@ -22,6 +22,21 @@ body.kuji-body{
 .kuji-step{ width:100%; display:flex; flex-direction:column; align-items:center; min-height:0; }
 
 /* ── 눈 내리는 모션 ── */
+/* ── 배경음악 조절(최상단 고정, 작게) ── */
+.kuji-bgm-controls{
+  position:fixed; top:8px; right:14px; z-index:500;
+  display:flex; align-items:center; gap:2px;
+  background:rgba(18,25,19,.55); border:1px solid rgba(255,255,255,.2); border-radius:999px;
+  padding:3px 6px; backdrop-filter:blur(4px);
+}
+.kuji-bgm-btn{
+  background:none; border:none; color:#fff2cc; font-size:13px; font-weight:700; cursor:pointer;
+  padding:3px 7px; border-radius:999px; line-height:1; transition:background .15s;
+}
+.kuji-bgm-btn:hover{ background:rgba(255,255,255,.14); }
+.kuji-bgm-btn.muted{ opacity:.5; }
+@media(max-width:480px){ .kuji-bgm-controls{ top:6px; right:8px; } }
+
 .kuji-snow-layer{ position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
 .kuji-snowflake{
   position:absolute; top:-5%; border-radius:50%;
