@@ -1,7 +1,8 @@
 // 운영 화면에서 뽑기판을 만들 때 조용히(UI 없이) 호출됨.
 // 여기로 들어오는 wrappedKey/iv/cipher는 브라우저에서 이미 암호화된 데이터라
 // 이 함수 자체는 평문 당첨 정보를 전혀 알 수 없고, 그대로 KV에 저장만 한다.
-const { kv } = require("@vercel/kv");
+const { Redis } = require("@upstash/redis");
+const kv = Redis.fromEnv();
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {

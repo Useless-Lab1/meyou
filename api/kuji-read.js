@@ -1,7 +1,8 @@
 // 어드민 페이지 전용. 비밀번호를 서버에서 직접 검증하고, 여기서만 개인키로 복호화한다.
 // 개인키(KUJI_PRIVATE_KEY_B64)는 운영 화면(브라우저)에는 절대 전달되지 않는 서버 환경변수.
-const { kv } = require("@vercel/kv");
+const { Redis } = require("@upstash/redis");
 const crypto = require("crypto");
+const kv = Redis.fromEnv();
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
