@@ -2,7 +2,7 @@
 // 여기로 들어오는 wrappedKey/iv/cipher는 브라우저에서 이미 암호화된 데이터라
 // 이 함수 자체는 평문 당첨 정보를 전혀 알 수 없고, 그대로 KV에 저장만 한다.
 const { Redis } = require("@upstash/redis");
-const kv = Redis.fromEnv();
+const kv = new Redis({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN });
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {

@@ -2,7 +2,7 @@
 // 개인키(KUJI_PRIVATE_KEY_B64)는 운영 화면(브라우저)에는 절대 전달되지 않는 서버 환경변수.
 const { Redis } = require("@upstash/redis");
 const crypto = require("crypto");
-const kv = Redis.fromEnv();
+const kv = new Redis({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN });
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
