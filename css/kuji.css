@@ -205,21 +205,15 @@ body.kuji-body{
 }
 .kuji-settings-mute{ flex:0 0 auto; font-size:15px; padding:4px 8px; }
 
-/* ── 🧾 결과 확인 모달 (현재 뽑기판 전체 기록, 최신이 위) ── */
+/* ── 🧾 결과 확인 모달 (현재 뽑기판 전체 기록, 최신이 위 — 결과표와 같은 크리스마스 금박 디자인 재사용) ── */
 .kuji-history-modal{ position:fixed; inset:0; z-index:300; display:none; place-items:center; padding:16px; }
 .kuji-history-modal.active{ display:grid; }
-.kuji-history-panel{
-  position:relative; z-index:1; width:min(560px,100%); max-height:82vh; overflow-y:auto;
-  background:linear-gradient(160deg,#14203e 0%,#1a2d50 100%);
-  border:1.5px solid rgba(143,168,196,.3); border-radius:20px; padding:26px 22px 22px;
-  animation:kuji-config-pop .35s cubic-bezier(.17,.75,.25,1.1) both;
-}
-.kuji-history-panel .kuji-settings-title{ margin-bottom:14px; }
-.kuji-history-panel .kuji-batch-table-wrap{ max-height:56vh; }
+.kuji-history-panel{ max-height:82vh; overflow-y:auto; }
+.kuji-history-panel .kuji-batch-table-wrap{ max-height:50vh; }
 .kuji-history-panel .kuji-batch-table th:nth-child(1){ width:30%; }
 .kuji-history-panel .kuji-batch-table th:nth-child(2){ width:18%; }
 .kuji-history-panel .kuji-batch-table th:nth-child(3){ width:16%; }
-.kuji-history-empty{ display:none; text-align:center; font-size:13px; color:var(--smoky); margin:18px 0 4px; }
+.kuji-history-empty{ display:none; text-align:center; font-size:13px; color:#d1dccc; margin:14px 0 4px; }
 .kuji-history-empty.show{ display:block; }
 
 /* ── 세팅 화면 ── */

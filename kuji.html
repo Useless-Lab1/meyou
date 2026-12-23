@@ -147,9 +147,12 @@
 <!-- ══ 결과 확인 모달 (현재 뽑기판에서 지금까지 뽑힌 전체 기록, 최신이 위) ══ -->
 <div class="kuji-history-modal" id="kuji-history-modal" role="dialog" aria-modal="true" aria-label="결과 확인">
   <div class="kuji-config-backdrop" id="kuji-history-backdrop"></div>
-  <div class="kuji-history-panel">
-    <button class="kuji-config-close" id="kuji-history-close" aria-label="닫기">×</button>
-    <h2 class="kuji-settings-title">🧾 결과 확인 (<span id="kuji-history-count">0</span>개)</h2>
+  <div class="kuji-batch-panel kuji-history-panel">
+    <button class="kuji-batch-close" id="kuji-history-close" aria-label="닫기">×</button>
+    <img class="kuji-batch-header-art" src="assets/kuji/batch/batch-result-header.png" alt="">
+    <h2 class="kuji-batch-title">MEYOU CHRISTMAS</h2>
+    <p class="kuji-batch-subtitle">지금까지 뽑힌 전체 결과 (<span id="kuji-history-count">0</span>개)</p>
+    <img class="kuji-batch-divider" src="assets/kuji/batch/batch-result-divider.png" alt="">
     <div class="kuji-batch-table-wrap">
       <table class="kuji-batch-table">
         <thead><tr><th>시간</th><th>번호</th><th>등수</th><th>상품명</th></tr></thead>
