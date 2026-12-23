@@ -718,6 +718,9 @@ let ktFrame = 0;
 let ktChargeFrame = 0;
 let ktRun = 0;
 const KT_COVER = "assets/kuji/ticket-cover-v2.png";
+const ktPaperTearAudio = new Audio("assets/kuji/sfx/paper-tear.mp3");
+ktPaperTearAudio.preload = "auto";
+ktPaperTearAudio.volume = 0.75;
 const ktStrips = Array.from({ length: 40 }, () => {
   const el = document.createElement("div");
   el.className = "kt-fold-strip";
@@ -737,6 +740,8 @@ function ktReset() {
   cancelAnimationFrame(ktFrame);
   cancelAnimationFrame(ktChargeFrame);
   ktStopCinematic();
+  ktPaperTearAudio.pause();
+  ktPaperTearAudio.currentTime = 0;
   document.getElementById("kt-overlay").querySelectorAll(".kt-spark,.kt-paper").forEach((n) => n.remove());
   document.getElementById("kt-stage").className = "kt-stage";
   document.getElementById("kt-fx").className = "kt-fx";
@@ -1028,7 +1033,11 @@ function openTearReveal(tier, ticketIndex, isLastOne) {
     ktShowPrize();
     return;
   }
-  ktLater(() => ktTear(() => ktChargeThenReveal(rankVisual, isLastOne)), 700);
+  ktLater(() => {
+    ktPaperTearAudio.currentTime = 0;
+    ktPaperTearAudio.play().catch(() => {});
+    ktTear(() => ktChargeThenReveal(rankVisual, isLastOne));
+  }, 700);
 }
 
 function ktCloseOverlay() {
