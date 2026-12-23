@@ -29,14 +29,15 @@ body.kuji-body{
   padding:3px 6px; backdrop-filter:blur(4px);
 }
 /* 인트로 화면: nav 바로 아래, 우측에 고정 */
-.kuji-bgm-controls-intro{ position:absolute; top:14px; right:14px; z-index:50; }
+/* nav(고정, 높이 62px, 좌우 패딩 36px)에 가려지지 않도록 그 아래, 우측 MEYOU RADIO 텍스트 밑에 맞춤 */
+.kuji-bgm-controls-intro{ position:absolute; top:76px; right:36px; z-index:50; }
 .kuji-bgm-btn{
   background:none; border:none; color:#fff2cc; font-size:13px; font-weight:700; cursor:pointer;
   padding:3px 7px; border-radius:999px; line-height:1; transition:background .15s;
 }
 .kuji-bgm-btn:hover{ background:rgba(255,255,255,.14); }
 .kuji-bgm-btn.muted{ opacity:.5; }
-@media(max-width:480px){ .kuji-bgm-controls-intro{ top:10px; right:8px; } }
+@media(max-width:480px){ .kuji-bgm-controls-intro{ top:68px; right:18px; } }
 
 .kuji-snow-layer{ position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
 .kuji-snowflake{
