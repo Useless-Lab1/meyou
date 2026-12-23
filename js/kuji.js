@@ -718,9 +718,13 @@ let ktFrame = 0;
 let ktChargeFrame = 0;
 let ktRun = 0;
 const KT_COVER = "assets/kuji/ticket-cover-v2.png";
-const ktPaperTearAudio = new Audio("assets/kuji/sfx/paper-tear.mp3");
-ktPaperTearAudio.preload = "auto";
-ktPaperTearAudio.volume = 0.75;
+// 실제 티켓 확대(pick) / 절취(tear) 음원. tear는 운영 사이트의 KT_TEAR_DURATION(2600ms)에 맞춘 전용 파일.
+const ktTicketPickAudio = new Audio("assets/kuji/audio/sfx-ticket-pick.wav");
+ktTicketPickAudio.preload = "auto";
+ktTicketPickAudio.volume = 0.85;
+const ktTicketTearAudio = new Audio("assets/kuji/audio/sfx-ticket-tear-2600.wav");
+ktTicketTearAudio.preload = "auto";
+ktTicketTearAudio.volume = 0.85;
 const ktStrips = Array.from({ length: 40 }, () => {
   const el = document.createElement("div");
   el.className = "kt-fold-strip";
@@ -740,8 +744,10 @@ function ktReset() {
   cancelAnimationFrame(ktFrame);
   cancelAnimationFrame(ktChargeFrame);
   ktStopCinematic();
-  ktPaperTearAudio.pause();
-  ktPaperTearAudio.currentTime = 0;
+  ktTicketPickAudio.pause();
+  ktTicketPickAudio.currentTime = 0;
+  ktTicketTearAudio.pause();
+  ktTicketTearAudio.currentTime = 0;
   document.getElementById("kt-overlay").querySelectorAll(".kt-spark,.kt-paper").forEach((n) => n.remove());
   document.getElementById("kt-stage").className = "kt-stage";
   document.getElementById("kt-fx").className = "kt-fx";
@@ -1024,6 +1030,8 @@ function openTearReveal(tier, ticketIndex, isLastOne) {
   const stage = document.getElementById("kt-stage");
   void stage.offsetWidth;
   stage.classList.add("enter");
+  ktTicketPickAudio.currentTime = 0;
+  ktTicketPickAudio.play().catch(() => {});
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     document.getElementById("kt-cover").style.opacity = 0;
@@ -1034,8 +1042,8 @@ function openTearReveal(tier, ticketIndex, isLastOne) {
     return;
   }
   ktLater(() => {
-    ktPaperTearAudio.currentTime = 0;
-    ktPaperTearAudio.play().catch(() => {});
+    ktTicketTearAudio.currentTime = 0;
+    ktTicketTearAudio.play().catch(() => {});
     ktTear(() => ktChargeThenReveal(rankVisual, isLastOne));
   }, 700);
 }
@@ -1052,6 +1060,20 @@ document.getElementById("kt-close").addEventListener("click", () => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && document.getElementById("kt-overlay").classList.contains("active")) {
     document.getElementById("kt-close").click();
+  }
+});
+
+// ══════════ 상단 배너 클릭 → 인트로로 돌아가기 (진행 중인 뽑기판은 그대로 보존) ══════════
+function kujiGoToIntro() {
+  document.querySelector(".kuji-nav").style.display = "";
+  document.querySelector(".kuji-page-wrap").classList.remove("kuji-play-mode");
+  showStep("kuji-step-intro");
+}
+document.getElementById("kuji-home-banner").addEventListener("click", kujiGoToIntro);
+document.getElementById("kuji-home-banner").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    kujiGoToIntro();
   }
 });
 

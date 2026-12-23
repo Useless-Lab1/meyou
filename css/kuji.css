@@ -221,6 +221,8 @@ body.kuji-body{
 .kuji-step-play{ height:100%; justify-content:flex-start; gap:8px; }
 .kuji-play-top{ position:relative; display:flex; align-items:flex-start; justify-content:flex-end; flex-wrap:wrap; gap:8px; width:100%; min-height:34px; }
 .kuji-title-banner-center{ position:absolute; left:50%; top:0; transform:translateX(-50%); }
+.kuji-home-banner{ cursor:pointer; transition:transform .15s ease; }
+.kuji-home-banner:hover{ transform:translateX(-50%) scale(1.04); }
 
 .kuji-top-right{ display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
 .kuji-top-right-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
