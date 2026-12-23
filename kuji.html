@@ -71,9 +71,34 @@
 
     <div class="cta-row" style="justify-content:center;">
       <button class="btn-primary" id="kuji-random-btn">🎲 랜덤 뽑기</button>
+      <div class="kuji-multi-row">
+        <input type="number" class="kuji-multi-count-input" id="kuji-multi-count" min="1" value="5" aria-label="연속 뽑기 개수">
+        <button class="btn-ghost" id="kuji-multi-draw-btn">🎯 N개 뽑기</button>
+      </div>
     </div>
   </div>
 </main>
+
+<!-- ══ 연속 뽑기 결과표 (N개 뽑기 종료 후 표시, 크리스마스 금박 디자인 V8) ══ -->
+<div class="kuji-multi-result-modal" id="kuji-multi-result-modal" role="dialog" aria-modal="true" aria-label="연속 뽑기 결과">
+  <div class="kuji-config-backdrop" id="kuji-multi-result-backdrop"></div>
+  <div class="kuji-batch-panel">
+    <button class="kuji-batch-close" id="kuji-multi-result-close" aria-label="닫기">×</button>
+    <img class="kuji-batch-header-art" src="assets/kuji/batch/batch-result-header.png" alt="">
+    <h2 class="kuji-batch-title">MEYOU CHRISTMAS</h2>
+    <p class="kuji-batch-subtitle"><span id="kuji-multi-result-count">0</span>개 쿠지 당첨 결과</p>
+    <img class="kuji-batch-divider" src="assets/kuji/batch/batch-result-divider.png" alt="">
+    <div class="kuji-batch-summary" id="kuji-multi-result-summary"></div>
+    <div class="kuji-batch-others" id="kuji-multi-result-others"></div>
+    <div class="kuji-batch-table-wrap">
+      <table class="kuji-batch-table">
+        <thead><tr><th>회차</th><th>티켓 번호</th><th>등수</th><th>당첨 상품</th></tr></thead>
+        <tbody id="kuji-multi-result-tbody"></tbody>
+      </table>
+    </div>
+    <button class="kuji-batch-confirm" id="kuji-multi-result-confirm">확인</button>
+  </div>
+</div>
 
 <!-- ══ 세팅 모달 (입장하기 클릭 시 열림, X/바깥 클릭으로 인트로로 복귀) ══ -->
 <div class="kuji-config-modal" id="kuji-config-modal" role="dialog" aria-modal="true" aria-label="뽑기 설정">
@@ -107,6 +132,7 @@
 <section class="kt-overlay" id="kt-overlay" role="dialog" aria-modal="true" aria-label="티켓 개봉" aria-hidden="true">
   <div class="kt-cine-backdrop" id="kt-cine-backdrop" aria-hidden="true"></div>
   <button class="kt-close" id="kt-close" aria-label="닫기">×</button>
+  <div class="kt-multi-progress" id="kt-multi-progress" aria-hidden="true"></div>
   <div class="kt-stage" id="kt-stage">
     <div class="kt-number-strip" id="kt-selected-number" aria-label="선택 번호"></div>
     <img class="kt-base" src="assets/kuji/ticket-base.png" alt="">

@@ -541,6 +541,155 @@ function drawRandom() {
 }
 document.getElementById("kuji-random-btn").addEventListener("click", drawRandom);
 
+// ══════════ N개 연속 뽑기 ══════════
+const KT_MULTI_HOLD_MS = 1400; // 결과 공개 후 자동으로 다음 뽑기로 넘어가기 전 보여주는 시간
+let ktOnRevealComplete = null; // 개봉 연출(ktShowPrize)이 끝났을 때 1회성으로 호출되는 훅
+let kujiMultiActive = false;
+let kujiMultiRun = 0;
+let kujiMultiQueue = [];
+let kujiMultiResults = [];
+let kujiMultiTotal = 0;
+
+function kujiSetMultiControlsDisabled(disabled) {
+  document.getElementById("kuji-random-btn").disabled = disabled;
+  document.getElementById("kuji-multi-draw-btn").disabled = disabled;
+  document.getElementById("kuji-multi-count").disabled = disabled;
+  document.getElementById("kuji-new-btn").disabled = disabled;
+  document.getElementById("kuji-restart-btn").disabled = disabled;
+}
+
+function kujiStartMultiDraw(n) {
+  const availableIdx = kujiState.ticketDrawn.map((d, i) => (d ? -1 : i)).filter((i) => i !== -1);
+  if (availableIdx.length === 0) return;
+  n = Math.max(1, Math.min(n, availableIdx.length));
+  kujiMultiRun++;
+  kujiMultiActive = true;
+  kujiMultiQueue = shuffle(availableIdx).slice(0, n);
+  kujiMultiResults = [];
+  kujiMultiTotal = n;
+  kujiSetMultiControlsDisabled(true);
+  const progress = document.getElementById("kt-multi-progress");
+  progress.classList.add("show");
+  kujiStepMultiDraw();
+}
+
+function kujiStepMultiDraw() {
+  const myRun = kujiMultiRun;
+  if (kujiMultiQueue.length === 0) {
+    kujiFinishMultiDraw();
+    return;
+  }
+  const idx = kujiMultiQueue.shift();
+  const tierId = kujiState.ticketPool[idx];
+  const tier = tierById(tierId);
+  document.getElementById("kt-multi-progress").textContent =
+    (kujiMultiTotal - kujiMultiQueue.length) + " / " + kujiMultiTotal + " 뽑는 중";
+  kujiMultiResults.push({
+    number: idx + 1,
+    label: tier.label,
+    prizeName: tier.prizeName,
+    rankVisual: mapTierToVisualRank(tier),
+  });
+  kujiState.ticketDrawn[idx] = true;
+  commitDraw(tierId, idx);
+  renderTicketBoard();
+  ktOnRevealComplete = () => {
+    if (myRun !== kujiMultiRun) return;
+    ktCloseOverlay();
+    kujiStepMultiDraw();
+  };
+}
+
+function kujiFinishMultiDraw() {
+  kujiMultiActive = false;
+  kujiSetMultiControlsDisabled(false);
+  document.getElementById("kt-multi-progress").classList.remove("show");
+  kujiRenderMultiResultTable();
+  document.getElementById("kuji-multi-result-modal").classList.add("active");
+}
+
+function kujiCancelMultiDraw() {
+  kujiMultiRun++;
+  kujiMultiActive = false;
+  kujiMultiQueue = [];
+  ktOnRevealComplete = null;
+  kujiSetMultiControlsDisabled(false);
+  document.getElementById("kt-multi-progress").classList.remove("show");
+}
+
+function kujiMakeBatchBadge(rank) {
+  const span = document.createElement("span");
+  span.className = "kuji-batch-badge";
+  span.dataset.rank = String(rank);
+  span.textContent = rank + "등";
+  return span;
+}
+
+function kujiRenderMultiResultTable() {
+  document.getElementById("kuji-multi-result-count").textContent = kujiMultiResults.length;
+
+  const counts = Array(7).fill(0);
+  kujiMultiResults.forEach((r) => { counts[r.rankVisual - 1]++; });
+
+  const summary = document.getElementById("kuji-multi-result-summary");
+  summary.replaceChildren(
+    ...[1, 2, 3].map((rank) => {
+      const box = document.createElement("div");
+      box.className = "kuji-batch-highlight";
+      box.dataset.rank = String(rank);
+      const strong = document.createElement("strong");
+      strong.textContent = counts[rank - 1] + "개";
+      box.append(kujiMakeBatchBadge(rank), strong);
+      return box;
+    })
+  );
+
+  const others = document.getElementById("kuji-multi-result-others");
+  others.replaceChildren(
+    ...[4, 5, 6, 7].map((rank) => {
+      const span = document.createElement("span");
+      span.textContent = rank + "등 " + counts[rank - 1] + "개";
+      return span;
+    })
+  );
+
+  const tbody = document.getElementById("kuji-multi-result-tbody");
+  tbody.replaceChildren(
+    ...kujiMultiResults.map((r, i) => {
+      const tr = document.createElement("tr");
+      if (r.rankVisual <= 3) tr.dataset.rank = String(r.rankVisual);
+      const seqTd = document.createElement("td");
+      seqTd.textContent = String(i + 1);
+      const numTd = document.createElement("td");
+      numTd.textContent = "No. " + String(r.number).padStart(2, "0");
+      const rankTd = document.createElement("td");
+      if (r.rankVisual <= 3) rankTd.append(kujiMakeBatchBadge(r.rankVisual));
+      else rankTd.textContent = r.label;
+      const prizeTd = document.createElement("td");
+      prizeTd.textContent = r.prizeName;
+      tr.append(seqTd, numTd, rankTd, prizeTd);
+      return tr;
+    })
+  );
+}
+
+document.getElementById("kuji-multi-draw-btn").addEventListener("click", () => {
+  const remaining = kujiState.totalCount - kujiState.drawnCount;
+  if (remaining <= 0) return;
+  const input = document.getElementById("kuji-multi-count");
+  let n = parseInt(input.value, 10) || 1;
+  n = Math.max(1, Math.min(n, remaining));
+  input.value = n;
+  kujiStartMultiDraw(n);
+});
+
+function kujiCloseMultiResultModal() {
+  document.getElementById("kuji-multi-result-modal").classList.remove("active");
+}
+document.getElementById("kuji-multi-result-close").addEventListener("click", kujiCloseMultiResultModal);
+document.getElementById("kuji-multi-result-confirm").addEventListener("click", kujiCloseMultiResultModal);
+document.getElementById("kuji-multi-result-backdrop").addEventListener("click", kujiCloseMultiResultModal);
+
 function commitDraw(tierId, idx) {
   const tier = tierById(tierId);
   tier.qtyRemaining -= 1;
@@ -809,6 +958,11 @@ function ktRevealBurst(rankVisual, isLastOne) {
 function ktShowPrize() {
   document.getElementById("kt-stage").classList.add("done");
   document.getElementById("kt-result").classList.add("show");
+  if (typeof ktOnRevealComplete === "function") {
+    const cb = ktOnRevealComplete;
+    ktOnRevealComplete = null;
+    ktLater(cb, KT_MULTI_HOLD_MS); // 결과를 잠깐 보여준 뒤(N개 뽑기 중이면) 자동으로 다음 단계로
+  }
 }
 
 // 실제 상품명을 금박 명판에 한 글자(grapheme)씩 새기듯 표시 (이미지/하드코딩 문구 없이 실제 DB 텍스트 그대로)
@@ -861,17 +1015,20 @@ function openTearReveal(tier, ticketIndex, isLastOne) {
     document.getElementById("kt-rank").style.opacity = 1;
     document.getElementById("kt-prize-text").style.opacity = 1;
     document.getElementById("kt-fx").src = isLastOne ? FX_LASTONE_IMAGE : FX_BY_RANK[rankVisual - 1];
-    stage.classList.add("done");
-    document.getElementById("kt-result").classList.add("show");
+    ktShowPrize();
     return;
   }
   ktLater(() => ktTear(() => ktChargeThenReveal(rankVisual, isLastOne)), 700);
 }
 
-document.getElementById("kt-close").addEventListener("click", () => {
+function ktCloseOverlay() {
   ktReset();
   document.getElementById("kt-overlay").classList.remove("active");
   document.getElementById("kt-overlay").setAttribute("aria-hidden", "true");
+}
+document.getElementById("kt-close").addEventListener("click", () => {
+  ktCloseOverlay();
+  if (kujiMultiActive) kujiCancelMultiDraw();
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && document.getElementById("kt-overlay").classList.contains("active")) {
