@@ -132,6 +132,11 @@ const KT_CINE_CONFIG = {
   4: { duration: 2400, after: 1800, rings: [0], fireworks: [300, 1500, 2200], rain: 0, dust: 34, giftAt: 750, lidAt: 1650 },
   5: { duration: 1800, after: 1300, rings: [0], fireworks: [300, 1300], rain: 0, dust: 22, giftAt: 550, lidAt: 1200 },
 };
+// 결과 공개 후에도 닫기 전까지 반복되는 은은한 유휴 폭죽(1~5등 공통)
+const KT_IDLE_INTERVAL = 2200;
+const KT_IDLE_SLOTS = [
+  { x: 0.22, y: 0.25 }, { x: 0.78, y: 0.22 }, { x: 0.3, y: 0.55 }, { x: 0.74, y: 0.52 },
+];
 const ktCineImages = {};
 let ktCineFrame = 0;
 
@@ -226,7 +231,8 @@ function ktCinematic(rank) {
     const t = now - startTime;
     const seconds = t / 1000;
     const end = cfg.duration + cfg.after;
-    const finish = smooth((end - t) / 1100);
+    const sustaining = t > end; // 결과 공개 후에도 닫기 전까지 배경 연출을 계속 유지하는 구간
+    const finish = sustaining ? 0.42 : smooth((end - t) / 1100);
     const shake = cfg.rings.reduce((sum, r) => {
       const p = (t - r) / 530;
       return sum + (p >= 0 && p <= 1 ? Math.sin(22 * p) * Math.pow(1 - p, 2) : 0);
@@ -267,6 +273,24 @@ function ktCinematic(rank) {
           sprite("spark", W * b.x + Math.cos(k.a) * dist, H * b.y + Math.sin(k.a) * dist + p * p * S * 0.1, k.size, k.size, fade * (0.55 + 0.45 * Math.sin(k.phase + p * 22) ** 2), k.a, "screen");
         }
       }
+      if (sustaining) {
+        // 결과 공개 후에도 꺼지기 전까지 은은하게 계속 반복되는 유휴 폭죽
+        const cycle = Math.floor((t - end) / KT_IDLE_INTERVAL);
+        const idleT = (t - end) % KT_IDLE_INTERVAL;
+        const slot = KT_IDLE_SLOTS[cycle % KT_IDLE_SLOTS.length];
+        const p = idleT / 1600;
+        if (p <= 1) {
+          const fade = smooth(p / 0.08) * smooth((1 - p) / 0.4);
+          const sz = S * 0.4 * (0.2 + 1.3 * Math.pow(p, 0.6));
+          const key = cycle % 2 === 0 ? "gold" : "red";
+          sprite(key, W * slot.x, H * slot.y, sz, sz, fade * 0.7, seconds, "screen");
+          for (let n = 0; n < 10; n++) {
+            const a = n * 2.39996;
+            const dist = S * 0.3 * (1 - Math.exp(-p * 3));
+            sprite("spark", W * slot.x + Math.cos(a) * dist, H * slot.y + Math.sin(a) * dist, 9, 9, fade * 0.5, a, "screen");
+          }
+        }
+      }
       for (const p of dust) {
         const y = (((p.y - seconds * p.speed) % 1) + 1) % 1 * H;
         const x = p.x * W + Math.sin(seconds * 0.65 + p.phase) * 23;
@@ -300,8 +324,8 @@ function ktCinematic(rank) {
     light.style.opacity = enter * leave * open;
     light.style.transform = "translate(-50%,-50%) scale(" + (0.3 + 1.6 * open) + ")";
 
-    if (t < end) ktCineFrame = requestAnimationFrame(tick);
-    else ktStopCinematic();
+    // 자동으로 멈추지 않고 사용자가 닫기 전까지(ktReset→ktStopCinematic) 계속 재생
+    ktCineFrame = requestAnimationFrame(tick);
   }
   gift.className = "kt-cine-gift active kt-cine-rank-" + rank;
   ktCineFrame = requestAnimationFrame(tick);
