@@ -24,18 +24,19 @@ body.kuji-body{
 /* ── 눈 내리는 모션 ── */
 /* ── 배경음악 조절(최상단 고정, 작게) ── */
 .kuji-bgm-controls{
-  position:fixed; top:8px; right:14px; z-index:500;
-  display:flex; align-items:center; gap:2px;
+  display:flex; align-items:center; gap:2px; flex:0 0 auto;
   background:rgba(18,25,19,.55); border:1px solid rgba(255,255,255,.2); border-radius:999px;
   padding:3px 6px; backdrop-filter:blur(4px);
 }
+/* 인트로 화면: nav 바로 아래, 우측에 고정 */
+.kuji-bgm-controls-intro{ position:absolute; top:14px; right:14px; z-index:50; }
 .kuji-bgm-btn{
   background:none; border:none; color:#fff2cc; font-size:13px; font-weight:700; cursor:pointer;
   padding:3px 7px; border-radius:999px; line-height:1; transition:background .15s;
 }
 .kuji-bgm-btn:hover{ background:rgba(255,255,255,.14); }
 .kuji-bgm-btn.muted{ opacity:.5; }
-@media(max-width:480px){ .kuji-bgm-controls{ top:6px; right:8px; } }
+@media(max-width:480px){ .kuji-bgm-controls-intro{ top:10px; right:8px; } }
 
 .kuji-snow-layer{ position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
 .kuji-snowflake{

@@ -25,16 +25,15 @@
   <a class="g-nav-brand" href="index.html">MEYOU RADIO</a>
 </nav>
 
-<div class="kuji-bgm-controls" id="kuji-bgm-controls" aria-label="배경음악 조절">
-  <button class="kuji-bgm-btn" id="kuji-bgm-vol-down" type="button" aria-label="배경음악 작게">−</button>
-  <button class="kuji-bgm-btn" id="kuji-bgm-mute" type="button" aria-label="배경음악 음소거">🔊</button>
-  <button class="kuji-bgm-btn" id="kuji-bgm-vol-up" type="button" aria-label="배경음악 크게">＋</button>
-</div>
-
 <div id="kuji-snow-layer" class="kuji-snow-layer" aria-hidden="true"></div>
 
 <!-- ══ 인트로 화면 (기본 화면: 왼쪽 산타 캐릭터 + 트리/선물/눈 장식, 오른쪽 제목·안내·버튼) ══ -->
 <div id="kuji-step-intro" class="kuji-step kuji-intro-xmas">
+  <div class="kuji-bgm-controls kuji-bgm-controls-intro" aria-label="배경음악 조절">
+    <button class="kuji-bgm-btn kuji-bgm-vol-down" type="button" aria-label="배경음악 작게">−</button>
+    <button class="kuji-bgm-btn kuji-bgm-mute" type="button" aria-label="배경음악 음소거">🔊</button>
+    <button class="kuji-bgm-btn kuji-bgm-vol-up" type="button" aria-label="배경음악 크게">＋</button>
+  </div>
   <div class="kuji-intro-decor" aria-hidden="true">
     <img class="kuji-intro-tree-left" src="assets/kuji/intro/intro-tree-left.png" alt="">
     <img class="kuji-intro-tree-right" src="assets/kuji/intro/intro-tree-right.png" alt="">
@@ -66,6 +65,11 @@
       <img class="kuji-title-banner kuji-title-banner-xs kuji-title-banner-center kuji-home-banner" id="kuji-home-banner" src="assets/kuji/title-banner-xmas.png" alt="미유쿠지 인트로로 돌아가기" role="button" tabindex="0">
       <div class="kuji-top-right">
         <div class="kuji-top-right-row">
+          <div class="kuji-bgm-controls kuji-bgm-controls-play" aria-label="배경음악 조절">
+            <button class="kuji-bgm-btn kuji-bgm-vol-down" type="button" aria-label="배경음악 작게">−</button>
+            <button class="kuji-bgm-btn kuji-bgm-mute" type="button" aria-label="배경음악 음소거">🔊</button>
+            <button class="kuji-bgm-btn kuji-bgm-vol-up" type="button" aria-label="배경음악 크게">＋</button>
+          </div>
           <div class="kuji-stock-label">남은 수량 <b id="kuji-stock-remaining">0</b> / <span id="kuji-stock-total">0</span></div>
           <button class="btn-ghost kuji-small-btn" id="kuji-new-btn">새로 만들기</button>
           <button class="btn-ghost kuji-small-btn" id="kuji-restart-btn">동일조건 재시작</button>

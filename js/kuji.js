@@ -766,18 +766,27 @@ function kujiBgmStart() {
 // 브라우저 자동재생 정책 대응: 페이지 첫 사용자 동작에서 재생 시작(인트로 화면부터 자연스럽게 흐르도록)
 ["pointerdown", "keydown"].forEach((evt) => document.addEventListener(evt, kujiBgmStart, { once: true }));
 
-document.getElementById("kuji-bgm-vol-down").addEventListener("click", () => {
-  kujiBgmAudio.volume = Math.max(0, +(kujiBgmAudio.volume - 0.1).toFixed(2));
-});
-document.getElementById("kuji-bgm-vol-up").addEventListener("click", () => {
-  kujiBgmAudio.volume = Math.min(1, +(kujiBgmAudio.volume + 0.1).toFixed(2));
-});
-document.getElementById("kuji-bgm-mute").addEventListener("click", (e) => {
-  kujiBgmUserMuted = !kujiBgmUserMuted;
-  kujiBgmApplyMuteState();
-  e.currentTarget.textContent = kujiBgmUserMuted ? "🔇" : "🔊";
-  e.currentTarget.classList.toggle("muted", kujiBgmUserMuted);
-});
+// 인트로/뽑기 화면 양쪽에 컨트롤이 각각 하나씩 있어 전부 같은 class로 동기화
+document.querySelectorAll(".kuji-bgm-vol-down").forEach((btn) =>
+  btn.addEventListener("click", () => {
+    kujiBgmAudio.volume = Math.max(0, +(kujiBgmAudio.volume - 0.1).toFixed(2));
+  })
+);
+document.querySelectorAll(".kuji-bgm-vol-up").forEach((btn) =>
+  btn.addEventListener("click", () => {
+    kujiBgmAudio.volume = Math.min(1, +(kujiBgmAudio.volume + 0.1).toFixed(2));
+  })
+);
+document.querySelectorAll(".kuji-bgm-mute").forEach((btn) =>
+  btn.addEventListener("click", () => {
+    kujiBgmUserMuted = !kujiBgmUserMuted;
+    kujiBgmApplyMuteState();
+    document.querySelectorAll(".kuji-bgm-mute").forEach((b) => {
+      b.textContent = kujiBgmUserMuted ? "🔇" : "🔊";
+      b.classList.toggle("muted", kujiBgmUserMuted);
+    });
+  })
+);
 const ktStrips = Array.from({ length: 40 }, () => {
   const el = document.createElement("div");
   el.className = "kt-fold-strip";
