@@ -84,15 +84,17 @@ const KT_CELEBRATION_MS = [10700, 5700, 3200, 700, 600, 500, 400]; // 버스트 
 const KT_CHARGE_DURATION = 2300; // 18개 빛 입자가 모이는 긴장 연출 길이
 
 // 설정된 등수 수가 7 이하면 1등=1단계...그대로 매핑, 7 초과면 비례로 7단계에 분배
+// 실제 등수(1~20등)를 7단계 연출 중 하나로 매핑. 총 설정 등수 수와 무관하게 등수 숫자 자체로 고정 결정.
+// 1~5등은 각자 전용 연출, 6~10등은 6등 연출, 11~20등은 7등 연출을 공유.
 function mapTierToVisualRank(tier) {
   const idx = kujiState.tiers.findIndex((t) => t.id === tier.id);
-  const total = kujiState.tiers.length;
-  if (total <= 7) return Math.min(7, idx + 1);
-  const ratio = idx / (total - 1);
-  return Math.max(1, Math.min(7, Math.round(1 + ratio * 6)));
+  const rank = idx + 1;
+  if (rank <= 5) return rank;
+  if (rank <= 10) return 6;
+  return 7;
 }
 
-// ══════════ 1~3등 전용 시네마틱 연출 (Canvas2D: 충격파/폭죽/낙하 + 선물상자 개봉) ══════════
+// ══════════ 1~5등 전용 시네마틱 연출 (Canvas2D: 충격파/폭죽/낙하 + 선물상자 개봉) ══════════
 function ktClamp01(x) {
   return Math.max(0, Math.min(1, x));
 }
@@ -109,19 +111,26 @@ const KT_CINE_FILES = {
   gift: KT_ASSET + "prize-card-rank1.png",
   gift2: KT_ASSET + "prize-card-rank2.png",
   gift3: KT_ASSET + "prize-card-rank3.png",
-  // 1~3등 전용 선물상자 (등수별로 전혀 다른 디자인: 샴페인골드/버건디/포레스트그린)
+  // 1~5등 전용 선물상자 (등수별로 전혀 다른 디자인: 샴페인골드/버건디/포레스트그린/무광버건디/크림)
   body: KT_ASSET + "plaque/gift-box-rank1-body.png",
   lid: KT_ASSET + "plaque/gift-box-rank1-lid.png",
   body2: KT_ASSET + "plaque/gift-box-rank2-body.png",
   lid2: KT_ASSET + "plaque/gift-box-rank2-lid.png",
   body3: KT_ASSET + "plaque/gift-box-rank3-body.png",
   lid3: KT_ASSET + "plaque/gift-box-rank3-lid.png",
+  body4: KT_ASSET + "plaque/gift-box-rank4-body.png",
+  lid4: KT_ASSET + "plaque/gift-box-rank4-lid.png",
+  body5: KT_ASSET + "plaque/gift-box-rank5-body.png",
+  lid5: KT_ASSET + "plaque/gift-box-rank5-lid.png",
 };
-// rank 1~3 전용 타임라인 설정 (ms 단위). duration=본 연출, after=결과 카드 등장 후 여운 지속시간.
+// rank 1~5 전용 타임라인 설정 (ms 단위). duration=본 연출, after=결과 카드 등장 후 여운 지속시간.
+// 4~5등은 전용 상자 에셋이 없어 3등 상자를 재사용하되, 지속시간/화려함은 3등보다 더 축소.
 const KT_CINE_CONFIG = {
   1: { duration: 10700, after: 8000, rings: [0, 4100, 10100], fireworks: [200, 1200, 2350, 3400, 4900, 5800, 7300, 8600, 10100, 11400, 12800, 14700, 16400, 17700], rain: 68, dust: 155, giftAt: 5600, lidAt: 8000 },
   2: { duration: 5700, after: 5000, rings: [0, 5200], fireworks: [200, 1250, 2500, 4200, 5200, 6900, 8800], rain: 20, dust: 88, giftAt: 2500, lidAt: 4200 },
   3: { duration: 3200, after: 3000, rings: [0], fireworks: [350, 1900, 2800, 4100], rain: 0, dust: 48, giftAt: 1000, lidAt: 2250 },
+  4: { duration: 2400, after: 1800, rings: [0], fireworks: [300, 1500, 2200], rain: 0, dust: 34, giftAt: 750, lidAt: 1650 },
+  5: { duration: 1800, after: 1300, rings: [0], fireworks: [300, 1300], rain: 0, dust: 22, giftAt: 550, lidAt: 1200 },
 };
 const ktCineImages = {};
 let ktCineFrame = 0;
@@ -157,7 +166,7 @@ function ktStopCinematic() {
   document.getElementById("kt-cine-light").style.opacity = 0;
 }
 
-// rank: 1~3. 실제 추첨 결과(등수/상품)는 이미 정해진 상태이며, 이 함수는 화면 연출만 담당한다.
+// rank: 1~5. 실제 추첨 결과(등수/상품)는 이미 정해진 상태이며, 이 함수는 화면 연출만 담당한다.
 function ktCinematic(rank) {
   const cfg = KT_CINE_CONFIG[rank];
   const canvas = document.getElementById("kt-cine-canvas");
@@ -221,7 +230,7 @@ function ktCinematic(rank) {
     const shake = cfg.rings.reduce((sum, r) => {
       const p = (t - r) / 530;
       return sum + (p >= 0 && p <= 1 ? Math.sin(22 * p) * Math.pow(1 - p, 2) : 0);
-    }, 0) * [0, 9, 5, 2][rank];
+    }, 0) * [0, 9, 5, 2, 1.2, 0.7][rank];
     canvas.style.transform = "translate3d(" + shake + "px," + shake * 0.35 + "px,0)";
 
     if (ctx) {
@@ -284,8 +293,9 @@ function ktCinematic(rank) {
     const leave = 1 - smooth((t - cfg.duration + 300) / 550);
     const open = smooth((t - cfg.lidAt) / (cfg.duration - cfg.lidAt - 150));
     gift.style.opacity = enter * leave;
-    gift.style.transform = "translate(-50%,-50%) translateY(" + ((1 - enter) * -160 + Math.sin(seconds * 1.5) * 7) + "px) scale(" + (0.64 + 0.36 * enter) * [1, 1, 0.96, 0.92][rank] + ") rotate(" + Math.sin(seconds * 0.65) * 2 + "deg)";
-    lid.style.transform = "translate(-50%," + ([0, -66, -70, -64][rank] - open * 145) + "%) rotate(" + -18 * open + "deg)";
+    gift.style.transform = "translate(-50%,-50%) translateY(" + ((1 - enter) * -160 + Math.sin(seconds * 1.5) * 7) + "px) scale(" + (0.64 + 0.36 * enter) * [1, 1, 0.96, 0.92, 0.88, 0.84][rank] + ") rotate(" + Math.sin(seconds * 0.65) * 2 + "deg)";
+    // 등수별 뚜껑 닫힘 위치(%): 4~5등은 전용 뚜껑 이미지가 기존보다 납작해서(세로 비율 작음) 그 비율만큼 오프셋을 축소함
+    lid.style.transform = "translate(-50%," + ([0, -66, -70, -64, -39, -39][rank] - open * 145) + "%) rotate(" + -18 * open + "deg)";
     body.style.transform = "translate(-50%,-5%)";
     light.style.opacity = enter * leave * open;
     light.style.transform = "translate(-50%,-50%) scale(" + (0.3 + 1.6 * open) + ")";
@@ -360,7 +370,7 @@ let pendingSoundId = 1;
 function renderTierCountButtons() {
   const wrap = document.getElementById("kuji-tier-count-btns");
   wrap.innerHTML = "";
-  for (let n = 1; n <= 10; n++) {
+  for (let n = 1; n <= 20; n++) {
     const btn = document.createElement("button");
     btn.className = "kuji-count-btn" + (n === pendingTierCount ? " active" : "");
     btn.textContent = n;
@@ -919,7 +929,7 @@ function ktChargeThenReveal(rankVisual, isLastOne) {
   ktChargeFrame = requestAnimationFrame(tick);
 }
 
-// 긴장 연출이 끝나는 순간: 등수별로 다른 연출이 터지며 상품 공개 (1~3등은 캔버스 시네마틱 추가)
+// 긴장 연출이 끝나는 순간: 등수별로 다른 연출이 터지며 상품 공개 (1~5등은 캔버스 시네마틱 추가)
 function ktRevealBurst(rankVisual, isLastOne) {
   document.getElementById("kt-stage").classList.add("done");
 
@@ -939,8 +949,8 @@ function ktRevealBurst(rankVisual, isLastOne) {
 
   if (rankVisual <= 6) ktScatter(KT_SCATTER_COUNTS[rankVisual - 1]);
 
-  if (rankVisual <= 3) {
-    // 1~3등은 선물상자가 실제로 다 열린 순간에만 등수를 확인할 수 있게 함 (쪼이는 맛 유지)
+  if (rankVisual <= 5) {
+    // 1~5등은 선물상자가 실제로 다 열린 순간에만 등수를 확인할 수 있게 함 (쪼이는 맛 유지)
     ktCinematic(rankVisual);
     const boxOpenDoneAt = KT_CINE_CONFIG[rankVisual].duration;
     ktLater(() => {

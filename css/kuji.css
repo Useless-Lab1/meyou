@@ -94,13 +94,19 @@ body.kuji-body{
   animation:kuji-float 4s ease-in-out infinite;
 }
 .kuji-intro-board{
-  position:relative;
-  background:linear-gradient(160deg,#14203e 0%,#1a2d50 100%);
-  border:1.5px solid rgba(143,168,196,.3); border-radius:24px;
+  position:relative; isolation:isolate;
+  background:linear-gradient(160deg, rgba(58,14,18,.68) 0%, rgba(24,8,10,.8) 100%);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border:0; border-radius:20px;
   padding:34px 48px; display:flex; flex-direction:column; align-items:center; gap:14px;
-  box-shadow:0 10px 40px rgba(0,0,0,.4);
+  box-shadow:0 10px 40px rgba(0,0,0,.45);
   animation:kuji-float 5s ease-in-out infinite;
 }
+.kuji-intro-board::before{
+  content:""; position:absolute; inset:-5px; z-index:-1; pointer-events:none;
+  border:30px solid transparent; border-image:url('../assets/kuji/batch/batch-result-frame.png') 19% 25% stretch;
+}
+.kuji-intro-divider{ width:min(220px,70%); height:18px; display:block; object-fit:contain; margin:-4px 0 2px; opacity:.9; }
 .kuji-intro-tagline-main{
   font-family:'Gowun Batang',serif; font-size:clamp(17px,3vw,22px); font-weight:700;
   color:#fff3ce; text-shadow:0 2px 8px rgba(0,0,0,.6); text-align:center;
@@ -111,9 +117,11 @@ body.kuji-body{
 }
 .kuji-intro-cta{
   margin-top:6px; padding:14px 34px; font-size:16px; border-radius:999px;
+  background:linear-gradient(#932b38,#6b1a29); border:1px solid #cfa557; color:#ffe1a1;
   box-shadow:0 8px 24px rgba(0,0,0,.4);
   animation:kuji-intro-cta-pulse 2.4s ease-in-out infinite;
 }
+.kuji-intro-cta:hover{ box-shadow:0 10px 28px rgba(0,0,0,.5); }
 @keyframes kuji-float{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-8px); } }
 @keyframes kuji-intro-cta-pulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.045); } }
 
@@ -128,6 +136,21 @@ body.kuji-body{
   .kuji-intro-gifts-left{ left:-7%; width:26vw; }
   .kuji-intro-content{ bottom:48%; justify-content:flex-start; padding:26px 22px; gap:18px; }
   .kuji-intro-board{ padding:26px 26px; }
+  .kuji-intro-board::before{ border-width:20px; }
+}
+
+/* ── PC 전용 V10: 캐릭터+공간이 전부 포함된 단일 전체화면 배경으로 교체 (모바일은 기존 그대로 유지) ── */
+@media (min-width:701px){
+  .kuji-intro-xmas{
+    background-image:url('../assets/kuji/intro/intro-full-xmas-desktop-v10.png');
+    background-position:left center;
+    background-size:cover;
+  }
+  /* V10 배경 안에 캐릭터/트리/선물/가랜드가 이미 다 그려져 있어 기존 개별 레이어는 PC에서만 비활성화 (자산은 유지, 모바일은 계속 사용) */
+  .kuji-intro-decor,
+  .kuji-intro-gifts,
+  .kuji-intro-hero,
+  .kuji-intro-hero-shadow{ display:none; }
 }
 
 /* ── 세팅 모달 (입장하기 클릭 시 열림, X/바깥 클릭으로 인트로 화면으로 복귀) ── */
@@ -157,9 +180,9 @@ body.kuji-body{
 .kuji-setup-group{ margin-bottom:14px; }
 .kuji-setup-label{ font-size:12px; color:var(--slate); letter-spacing:.5px; margin-bottom:8px; font-weight:500; }
 
-.kuji-count-btns{ display:flex; gap:6px; flex-wrap:wrap; }
+.kuji-count-btns{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
 .kuji-count-btn{
-  flex:1; min-width:34px; padding:7px 0; border-radius:10px;
+  min-width:0; padding:7px 0; border-radius:10px;
   border:1.5px solid rgba(143,168,196,.25); background:rgba(255,255,255,.03);
   color:var(--ink); font-size:13px; font-weight:500; cursor:pointer; transition:all .15s ease;
 }
@@ -290,7 +313,7 @@ body.kuji-body{
   100%{ opacity:0; transform:translate(-50%,-50%) scale(1.38); }
 }
 
-/* ── 1~3등 전용 시네마틱 레이어: 캔버스 폭죽/충격파/낙하 + 선물상자 개봉 ── */
+/* ── 1~5등 전용 시네마틱 레이어: 캔버스 폭죽/충격파/낙하 + 선물상자 개봉 ── */
 .kt-cine-backdrop{
   position:absolute; inset:0; z-index:1; pointer-events:none; opacity:0; transition:opacity .8s ease;
   background:radial-gradient(ellipse at 50% 43%, rgba(176,122,46,.33), rgba(111,20,45,.53) 43%, rgba(25,8,16,.91) 92%);
@@ -298,6 +321,8 @@ body.kuji-body{
 .kt-cine-backdrop.active{ opacity:.92; }
 .kt-cine-backdrop.kt-cine-rank-2{ opacity:.75; }
 .kt-cine-backdrop.kt-cine-rank-3{ opacity:.57; }
+.kt-cine-backdrop.kt-cine-rank-4{ opacity:.45; }
+.kt-cine-backdrop.kt-cine-rank-5{ opacity:.35; }
 .kt-cine-canvas{ position:absolute; inset:0; width:100%; height:100%; z-index:7; pointer-events:none; opacity:0; transition:opacity .2s; will-change:transform; }
 .kt-cine-canvas.active{ opacity:1; }
 .kt-cine-gift{
