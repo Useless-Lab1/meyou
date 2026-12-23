@@ -71,6 +71,7 @@
             <button class="kuji-bgm-btn kuji-bgm-mute" type="button" aria-label="배경음악 음소거">🔊</button>
             <button class="kuji-bgm-btn kuji-bgm-vol-up" type="button" aria-label="배경음악 크게">＋</button>
             <button class="kuji-bgm-btn kuji-settings-open" type="button" aria-label="사운드 설정 열기">⚙️</button>
+            <button class="kuji-bgm-btn" id="kuji-history-open" type="button" aria-label="결과 확인">결과 확인</button>
           </div>
           <div class="kuji-stock-label">남은 수량 <b id="kuji-stock-remaining">0</b> / <span id="kuji-stock-total">0</span></div>
           <button class="btn-ghost kuji-small-btn" id="kuji-new-btn">새로 만들기</button>
@@ -140,6 +141,22 @@
       <input type="range" class="kuji-settings-slider" id="kuji-settings-ranksongs-volume" min="0" max="100" value="70" aria-label="당첨 음악 크기">
       <button class="kuji-bgm-btn kuji-settings-mute" id="kuji-settings-ranksongs-mute" type="button" aria-label="당첨 음악 음소거">🔊</button>
     </div>
+  </div>
+</div>
+
+<!-- ══ 결과 확인 모달 (현재 뽑기판에서 지금까지 뽑힌 전체 기록, 최신이 위) ══ -->
+<div class="kuji-history-modal" id="kuji-history-modal" role="dialog" aria-modal="true" aria-label="결과 확인">
+  <div class="kuji-config-backdrop" id="kuji-history-backdrop"></div>
+  <div class="kuji-history-panel">
+    <button class="kuji-config-close" id="kuji-history-close" aria-label="닫기">×</button>
+    <h2 class="kuji-settings-title">🧾 결과 확인 (<span id="kuji-history-count">0</span>개)</h2>
+    <div class="kuji-batch-table-wrap">
+      <table class="kuji-batch-table">
+        <thead><tr><th>시간</th><th>번호</th><th>등수</th><th>상품명</th></tr></thead>
+        <tbody id="kuji-history-tbody"></tbody>
+      </table>
+    </div>
+    <p class="kuji-history-empty" id="kuji-history-empty">아직 뽑힌 티켓이 없어요.</p>
   </div>
 </div>
 

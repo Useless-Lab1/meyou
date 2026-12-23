@@ -374,6 +374,7 @@ function freshRunState(config) {
     drawnCount: 0,
     totalCount: pool.length,
     lastOneTierIds: [],
+    drawHistory: [], // 이 뽑기판에서 지금까지 뽑힌 전체 기록(시간 포함)
   };
 }
 
@@ -724,12 +725,63 @@ document.getElementById("kuji-multi-result-close").addEventListener("click", kuj
 document.getElementById("kuji-multi-result-confirm").addEventListener("click", kujiCloseMultiResultModal);
 document.getElementById("kuji-multi-result-backdrop").addEventListener("click", kujiCloseMultiResultModal);
 
+// ══════════ 결과 확인 모달 (현재 뽑기판에서 지금까지 뽑힌 전체 기록, 최신이 위) ══════════
+function kujiRenderHistory() {
+  const history = (kujiState && kujiState.drawHistory) || [];
+  document.getElementById("kuji-history-count").textContent = history.length;
+  const tbody = document.getElementById("kuji-history-tbody");
+  tbody.replaceChildren(
+    ...history
+      .slice()
+      .reverse()
+      .map((entry) => {
+        const tr = document.createElement("tr");
+        if (entry.rankVisual <= 3) tr.dataset.rank = String(entry.rankVisual);
+        const timeTd = document.createElement("td");
+        timeTd.textContent = new Date(entry.time).toLocaleTimeString("ko-KR", { hour12: true, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        const numTd = document.createElement("td");
+        numTd.textContent = "No. " + String(entry.number).padStart(2, "0");
+        const rankTd = document.createElement("td");
+        if (entry.rankVisual <= 3) rankTd.append(kujiMakeBatchBadge(entry.rankVisual));
+        else rankTd.textContent = entry.label;
+        const prizeTd = document.createElement("td");
+        prizeTd.textContent = entry.prizeName;
+        tr.append(timeTd, numTd, rankTd, prizeTd);
+        return tr;
+      })
+  );
+  document.getElementById("kuji-history-empty").classList.toggle("show", history.length === 0);
+}
+function kujiOpenHistoryModal() {
+  kujiRenderHistory();
+  document.getElementById("kuji-history-modal").classList.add("active");
+}
+function kujiCloseHistoryModal() {
+  document.getElementById("kuji-history-modal").classList.remove("active");
+}
+document.getElementById("kuji-history-open").addEventListener("click", kujiOpenHistoryModal);
+document.getElementById("kuji-history-close").addEventListener("click", kujiCloseHistoryModal);
+document.getElementById("kuji-history-backdrop").addEventListener("click", kujiCloseHistoryModal);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.getElementById("kuji-history-modal").classList.contains("active")) {
+    kujiCloseHistoryModal();
+  }
+});
+
 function commitDraw(tierId, idx) {
   const tier = tierById(tierId);
   tier.qtyRemaining -= 1;
   kujiState.drawnCount += 1;
   const isLastOne = tier.qtyRemaining === 0 && !kujiState.lastOneTierIds.includes(tierId);
   if (isLastOne) kujiState.lastOneTierIds.push(tierId);
+  if (!kujiState.drawHistory) kujiState.drawHistory = []; // 예전 저장본 호환
+  kujiState.drawHistory.push({
+    number: idx + 1,
+    label: tier.label,
+    prizeName: tier.prizeName,
+    rankVisual: mapTierToVisualRank(tier),
+    time: Date.now(),
+  });
   saveKujiState();
   renderStockLabel();
   renderTierFilter();
@@ -1305,6 +1357,7 @@ document.getElementById("kuji-new-btn").addEventListener("click", () => {
   if (!confirm("정말 새로 만드시겠어요? 지금까지 설정과 진행 상황이 모두 사라져요.")) return;
   localStorage.removeItem(KUJI_STORAGE_KEY);
   kujiState = null;
+  kujiCloseHistoryModal();
   pendingTierCount = 3;
   pendingSoundId = 1;
   renderTierCountButtons();
@@ -1324,6 +1377,7 @@ document.getElementById("kuji-restart-btn").addEventListener("click", () => {
   };
   kujiState = freshRunState(config);
   saveKujiState();
+  kujiCloseHistoryModal();
   enterPlayScreen();
 });
 
