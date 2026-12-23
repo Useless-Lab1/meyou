@@ -761,6 +761,29 @@ kujiBgmAudio.preload = "auto";
 let kujiBgmIndex = 0;
 let kujiBgmDucked = false; // 뽑기 연출 중(선택~결과 닫힐 때까지) 임시 음소거
 
+// ══════════ 등수별 당첨 음악(티켓이 완전히 뜯어진 순간부터 재생, 1~5등 개별 + 6~7등 공통) ══════════
+const KUJI_RANK_SONG_FILES = {
+  1: "assets/kuji/rank-music/rank1.mp3",
+  2: "assets/kuji/rank-music/rank2.mp3",
+  3: "assets/kuji/rank-music/rank3.mp3",
+  4: "assets/kuji/rank-music/rank4.mp3",
+  5: "assets/kuji/rank-music/rank5.mp3",
+  6: "assets/kuji/rank-music/rank-other.mp3",
+  7: "assets/kuji/rank-music/rank-other.mp3",
+};
+const kujiRankSongAudio = new Audio();
+kujiRankSongAudio.preload = "auto";
+function kujiRankSongPlay(rankVisual) {
+  kujiRankSongAudio.pause();
+  kujiRankSongAudio.src = KUJI_RANK_SONG_FILES[rankVisual] || KUJI_RANK_SONG_FILES[7];
+  kujiRankSongAudio.currentTime = 0;
+  kujiRankSongAudio.play().catch(() => {});
+}
+function kujiRankSongStop() {
+  kujiRankSongAudio.pause();
+  kujiRankSongAudio.currentTime = 0;
+}
+
 // ══════════ 통합 사운드 설정 (⚙️ 설정창: 전체 + 카테고리별 볼륨/음소거, localStorage에 저장) ══════════
 const KUJI_AUDIO_SETTINGS_KEY = "meyouKujiAudioSettings_v1";
 function kujiLoadAudioSettings() {
@@ -776,7 +799,7 @@ const kujiAudioSettings = Object.assign(
     master: { volume: 1, muted: false },
     bgm: { volume: 0.35, muted: false },
     tear: { volume: 0.85, muted: false },
-    rankSongs: { volume: 0.7, muted: false }, // 1~5등 당첨 음악(추후 음원 연결 예정, 설정값만 미리 준비)
+    rankSongs: { volume: 0.7, muted: false }, // 등수별 당첨 음악(1~5등 개별 + 6~7등 공통)
   },
   kujiLoadAudioSettings()
 );
@@ -798,10 +821,14 @@ function kujiApplyTearAudioState() {
   ktTicketTearAudio.volume = v;
   ktTicketTearAudio.muted = m;
 }
+function kujiApplyRankSongAudioState() {
+  kujiRankSongAudio.volume = ktClamp01(kujiAudioSettings.rankSongs.volume * kujiAudioSettings.master.volume);
+  kujiRankSongAudio.muted = kujiEffectiveMuted("rankSongs");
+}
 function kujiApplyAllAudioState() {
   kujiApplyBgmAudioState();
   kujiApplyTearAudioState();
-  // rankSongs(1~5등 당첨 음악): 음원 연결 시 여기서 함께 적용
+  kujiApplyRankSongAudioState();
 }
 kujiApplyAllAudioState();
 
@@ -899,7 +926,7 @@ function kujiWireSettingsRow(key, sliderId, muteId, applyFn) {
 kujiWireSettingsRow("master", "kuji-settings-master-volume", "kuji-settings-master-mute", kujiApplyAllAudioState);
 kujiWireSettingsRow("bgm", "kuji-settings-bgm-volume", "kuji-settings-bgm-mute", kujiApplyBgmAudioState);
 kujiWireSettingsRow("tear", "kuji-settings-tear-volume", "kuji-settings-tear-mute", kujiApplyTearAudioState);
-kujiWireSettingsRow("rankSongs", "kuji-settings-ranksongs-volume", "kuji-settings-ranksongs-mute", () => {});
+kujiWireSettingsRow("rankSongs", "kuji-settings-ranksongs-volume", "kuji-settings-ranksongs-mute", kujiApplyRankSongAudioState);
 
 function kujiOpenSettingsModal() {
   kujiSyncSettingsUI();
@@ -939,6 +966,7 @@ function ktReset() {
   ktTicketPickAudio.currentTime = 0;
   ktTicketTearAudio.pause();
   ktTicketTearAudio.currentTime = 0;
+  kujiRankSongStop();
   document.getElementById("kt-overlay").querySelectorAll(".kt-spark,.kt-paper").forEach((n) => n.remove());
   document.getElementById("kt-stage").className = "kt-stage";
   document.getElementById("kt-fx").className = "kt-fx";
@@ -1063,6 +1091,7 @@ function ktTear(onDone) {
 
 // 다 뜯긴 직후: 주변에서 중앙으로 18개 빛 입자가 모여드는 긴장 연출 (연속 rAF, 계단식 밝기 없음)
 function ktChargeThenReveal(rankVisual, isLastOne) {
+  kujiRankSongPlay(rankVisual); // 티켓이 완전히 뜯어진 순간부터 등수별 당첨 음악 재생
   const id = ktRun;
   const startTime = performance.now();
   const N = 18;
@@ -1230,6 +1259,7 @@ function openTearReveal(tier, ticketIndex, isLastOne) {
     document.getElementById("kt-rank").style.opacity = 1;
     document.getElementById("kt-prize-text").style.opacity = 1;
     document.getElementById("kt-fx").src = isLastOne ? FX_LASTONE_IMAGE : FX_BY_RANK[rankVisual - 1];
+    kujiRankSongPlay(rankVisual);
     ktShowPrize();
     return;
   }
