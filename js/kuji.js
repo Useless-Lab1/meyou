@@ -346,6 +346,66 @@ function saveKujiState() {
   localStorage.setItem(KUJI_STORAGE_KEY, JSON.stringify(kujiState));
 }
 
+// ══════════ 어드민 페이지 동기화 (운영 화면엔 UI/표시 전혀 없음, 조용히 암호화해서 전송) ══════════
+// 공개키라 코드에 노출돼도 안전함(복호화는 서버 비공개키로만 가능). 저장 토큰은 단순 스팸 방지용.
+const KUJI_ADMIN_PUBLIC_KEY_B64 =
+  "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvbVoQA92qEX2vsbHKbrP5OgochXlpCxPX8SUU2wJSVzyhNQeJvikwku3Eji4CtpSq+PxNy2lP8g5VjRIbQ6usyH/1GeswMicXBxxzhgHXGoPXh15SPfu2SRA+pqo4PAqVTA50GbEfWTm6hwJQUi10sBBqYVwKE1rzYgHzKjyLo09t2aGLHD2AlFzvH8SvK4O+ELIW3eedwUV5A+FU+C+YAqTGzbuHYNwpgB4X8c25K8yRQ1l7pEEZgSJqHqt3AWfR8NlwreaxBSiQ+VkTwdzKJ/tt6n+GjxNZ0IqpywBHl1HStPFw8jetJChYvDbHInGbtP53WWU15rYxNJPdDkEvwIDAQAB";
+const KUJI_SAVE_TOKEN = "c057cb8fca482e9e47a1b3affd7b7b37";
+function kujiB64ToBytes(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+function kujiBytesToB64(bytes) {
+  let bin = "";
+  bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin);
+}
+async function kujiSyncToAdmin(payload) {
+  try {
+    const publicKey = await crypto.subtle.importKey(
+      "spki", kujiB64ToBytes(KUJI_ADMIN_PUBLIC_KEY_B64), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]
+    );
+    const aesKey = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const plainBytes = new TextEncoder().encode(JSON.stringify(payload));
+    const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, plainBytes);
+    const rawAesKey = await crypto.subtle.exportKey("raw", aesKey);
+    const wrappedKeyBuf = await crypto.subtle.encrypt({ name: "RSA-OAEP" }, publicKey, rawAesKey);
+    await fetch("/api/kuji-save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Kuji-Token": KUJI_SAVE_TOKEN },
+      body: JSON.stringify({
+        wrappedKey: kujiBytesToB64(new Uint8Array(wrappedKeyBuf)),
+        iv: kujiBytesToB64(iv),
+        cipher: kujiBytesToB64(new Uint8Array(cipherBuf)),
+      }),
+    });
+  } catch (e) {
+    // 조용히 무시: 운영 화면에는 어떤 알림/표시도 하지 않음
+  }
+}
+// 절대 kujiState를 수정하지 않는다(읽기 전용) · saveKujiState() 호출 없음 · 어떤 예외가 나도
+// 실제 운영 중인 뽑기판 화면/동작에는 영향이 가지 않도록 전부 try/catch로 감쌈.
+function kujiSyncCurrentBoard() {
+  try {
+    if (!kujiState || !kujiState.ticketPool || !kujiState.ticketPool.length) return;
+    const payload = {
+      v: 1,
+      createdAt: Date.now(),
+      tickets: kujiState.ticketPool.map((tierId, idx) => {
+        const tier = kujiState.tiers.find((t) => t.id === tierId);
+        if (!tier) return [idx + 1, "", "", 7];
+        return [idx + 1, tier.label, tier.prizeName, mapTierToVisualRank(tier)];
+      }),
+    };
+    kujiSyncToAdmin(payload);
+  } catch (e) {
+    // 조용히 무시: 운영 중인 뽑기판에는 절대 영향 없음(읽기 전용 동기화일 뿐)
+  }
+}
+
 function shuffle(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -457,6 +517,7 @@ document.getElementById("kuji-start-btn").addEventListener("click", () => {
   kujiState = freshRunState({ tiers, soundId: pendingSoundId });
   saveKujiState();
   enterPlayScreen();
+  kujiSyncCurrentBoard();
 });
 
 // ══════════ 뽑기 화면 ══════════
@@ -1367,6 +1428,7 @@ document.getElementById("kuji-restart-btn").addEventListener("click", () => {
   saveKujiState();
   kujiCloseHistoryModal();
   enterPlayScreen();
+  kujiSyncCurrentBoard();
 });
 
 // ══════════ 눈 내리는 모션 ══════════
@@ -1456,6 +1518,7 @@ document.getElementById("kuji-intro-enter-btn").addEventListener("click", () => 
   if (saved && saved.tiers && saved.tiers.length) {
     kujiState = saved;
     enterPlayScreen();
+    kujiSyncCurrentBoard(); // 화면이 정상적으로 뜬 뒤에만, 기존 판을 그대로(수정 없이) 백엔드로 읽기전용 동기화
   } else {
     kujiOpenConfigModal();
   }
