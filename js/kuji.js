@@ -75,20 +75,13 @@ const FX_BY_RANK = [
   "assets/kuji/fx-rank6-basic.png",
   "assets/kuji/fx-rank7-plain.png",
 ];
-// 등수와 무관하게 다 뜯긴 직후 공통으로 2초간 재생되는 "뭐가 나올지" 긴장감 연출
-const FX_ANTICIPATION_IMAGE = "assets/kuji/fx-anticipation-charge.png";
 const FX_LASTONE_IMAGE = "assets/kuji/fx-lastone-starburst.png";
-// 결과 카드에 보여줄 등수별 상품 비주얼 (추상적인 구슬 대신 선물/트로피 느낌)
-const PRIZE_CARD_IMAGES = [
-  "assets/kuji/prize-card-rank1.png",
-  "assets/kuji/prize-card-rank2.png",
-  "assets/kuji/prize-card-rank3.png",
-  "assets/kuji/prize-card-rank4.png",
-  "assets/kuji/prize-card-rank5.png",
-  "assets/kuji/prize-card-rank6.png",
-  "assets/kuji/prize-card-rank7.png",
-];
-const KT_ANTICIPATION_DURATION = 2000;
+// 등수별 연출 세기 차등 (인덱스 0=1등 ~ 6=7등)
+const KT_PRIMARY_FX_MS = [4700, 3400, 2300, 1000, 850, 730, 560]; // 등수 이미지 버스트 지속시간
+const KT_FX_OPACITY = [0.98, 0.92, 0.84, 0.72, 0.57, 0.42, 0.2]; // 등수 이미지 버스트 최대 밝기
+const KT_SCATTER_COUNTS = [55, 36, 22, 14, 7, 2, 0]; // 바깥으로 흩어지는 반짝이/종이조각 개수 (7등은 없음)
+const KT_CELEBRATION_MS = [10700, 5700, 3200, 700, 600, 500, 400]; // 버스트 시작~결과 카드 등장까지
+const KT_CHARGE_DURATION = 2300; // 18개 빛 입자가 모이는 긴장 연출 길이
 
 // 설정된 등수 수가 7 이하면 1등=1단계...그대로 매핑, 7 초과면 비례로 7단계에 분배
 function mapTierToVisualRank(tier) {
@@ -97,6 +90,211 @@ function mapTierToVisualRank(tier) {
   if (total <= 7) return Math.min(7, idx + 1);
   const ratio = idx / (total - 1);
   return Math.max(1, Math.min(7, Math.round(1 + ratio * 6)));
+}
+
+// ══════════ 1~3등 전용 시네마틱 연출 (Canvas2D: 충격파/폭죽/낙하 + 선물상자 개봉) ══════════
+function ktClamp01(x) {
+  return Math.max(0, Math.min(1, x));
+}
+const KT_ASSET = "assets/kuji/";
+const KT_CINE_FILES = {
+  ring: KT_ASSET + "fx-shockwave-ring.png",
+  gold: KT_ASSET + "fx-firework-gold.png",
+  red: KT_ASSET + "fx-firework-red.png",
+  ribbon: KT_ASSET + "fx-gold-ribbon.png",
+  circle: KT_ASSET + "fx-magic-circle.png",
+  rays: KT_ASSET + "fx-golden-rays.png",
+  spark: KT_ASSET + "fx-mote-spark.png",
+  core: KT_ASSET + "fx-mote-core.png",
+  gift: KT_ASSET + "prize-card-rank1.png",
+  gift2: KT_ASSET + "prize-card-rank2.png",
+  gift3: KT_ASSET + "prize-card-rank3.png",
+  // 1~3등 전용 선물상자 (등수별로 전혀 다른 디자인: 샴페인골드/버건디/포레스트그린)
+  body: KT_ASSET + "plaque/gift-box-rank1-body.png",
+  lid: KT_ASSET + "plaque/gift-box-rank1-lid.png",
+  body2: KT_ASSET + "plaque/gift-box-rank2-body.png",
+  lid2: KT_ASSET + "plaque/gift-box-rank2-lid.png",
+  body3: KT_ASSET + "plaque/gift-box-rank3-body.png",
+  lid3: KT_ASSET + "plaque/gift-box-rank3-lid.png",
+};
+// rank 1~3 전용 타임라인 설정 (ms 단위). duration=본 연출, after=결과 카드 등장 후 여운 지속시간.
+const KT_CINE_CONFIG = {
+  1: { duration: 10700, after: 8000, rings: [0, 4100, 10100], fireworks: [200, 1200, 2350, 3400, 4900, 5800, 7300, 8600, 10100, 11400, 12800, 14700, 16400, 17700], rain: 68, dust: 155, giftAt: 5600, lidAt: 8000 },
+  2: { duration: 5700, after: 5000, rings: [0, 5200], fireworks: [200, 1250, 2500, 4200, 5200, 6900, 8800], rain: 20, dust: 88, giftAt: 2500, lidAt: 4200 },
+  3: { duration: 3200, after: 3000, rings: [0], fireworks: [350, 1900, 2800, 4100], rain: 0, dust: 48, giftAt: 1000, lidAt: 2250 },
+};
+const ktCineImages = {};
+let ktCineFrame = 0;
+
+function ktPreloadCinematic() {
+  return Promise.all(
+    Object.entries(KT_CINE_FILES).map(
+      ([key, src]) =>
+        new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(true);
+          img.onerror = () => resolve(false);
+          img.src = src;
+          ktCineImages[key] = img;
+        })
+    )
+  );
+}
+
+function ktStopCinematic() {
+  cancelAnimationFrame(ktCineFrame);
+  ktCineFrame = 0;
+  const canvas = document.getElementById("kt-cine-canvas");
+  const ctx = canvas.getContext("2d");
+  if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  canvas.className = "kt-cine-canvas";
+  canvas.style.transform = "";
+  document.getElementById("kt-cine-backdrop").className = "kt-cine-backdrop";
+  document.getElementById("kt-cine-gift").className = "kt-cine-gift";
+  document.getElementById("kt-cine-gift").style.opacity = 0;
+  document.getElementById("kt-cine-lid").style.transform = "";
+  document.getElementById("kt-cine-body").style.transform = "";
+  document.getElementById("kt-cine-light").style.opacity = 0;
+}
+
+// rank: 1~3. 실제 추첨 결과(등수/상품)는 이미 정해진 상태이며, 이 함수는 화면 연출만 담당한다.
+function ktCinematic(rank) {
+  const cfg = KT_CINE_CONFIG[rank];
+  const canvas = document.getElementById("kt-cine-canvas");
+  const ctx = canvas.getContext("2d");
+  const gift = document.getElementById("kt-cine-gift");
+  const lid = document.getElementById("kt-cine-lid");
+  const body = document.getElementById("kt-cine-body");
+  const light = document.getElementById("kt-cine-light");
+  const epoch = ktRun;
+  const startTime = performance.now();
+  const bodyKey = rank === 1 ? "body" : "body" + rank;
+  const lidKey = rank === 1 ? "lid" : "lid" + rank;
+  body.src = KT_CINE_FILES[bodyKey];
+  lid.src = KT_CINE_FILES[lidKey];
+  document.getElementById("kt-cine-backdrop").className = "kt-cine-backdrop active kt-cine-rank-" + rank;
+  canvas.className = "kt-cine-canvas active";
+
+  const mobile = window.innerWidth < 700;
+  const quality = mobile ? 0.64 : 1;
+  const rand = (a, b) => a + (b - a) * Math.random();
+  const tau = Math.PI * 2;
+  const smooth = (t) => smoothstep01(t);
+
+  const dust = Array.from({ length: Math.round(cfg.dust * quality) }, () => ({
+    x: Math.random(), y: Math.random(), z: rand(0.35, 1), phase: rand(0, tau),
+    size: rand(8, 23), speed: rand(0.015, 0.06), spin: rand(-2, 2), ribbon: Math.random() < 0.16,
+  }));
+  const rainCount = Math.round(cfg.rain * quality);
+  const rain = Array.from({ length: rainCount }, (_, i) => ({
+    x: rand(0.02, 0.98),
+    delay: 500 + (i / Math.max(1, rainCount)) * cfg.duration * 0.78 + rand(0, 300),
+    dur: rand(2300, 4800), z: rand(0.36, 1.4), rot: rand(-0.7, 0.7), spin: rand(-1.2, 1.2),
+    phase: rand(0, tau), key: Math.random() < 0.8 ? "gift" : Math.random() < 0.5 ? "gift2" : "gift3",
+  })).sort((a, b) => a.z - b.z);
+  const bursts = cfg.fireworks.map((at, i) => ({
+    at: at + rand(0, 80), x: i % 2 ? rand(0.66, 0.88) : rand(0.12, 0.34), y: rand(0.16, 0.62),
+    size: rand(0.38, 0.65), angle: rand(0, tau), key: i % 3 === 0 ? "red" : "gold",
+    particles: Array.from({ length: Math.round((rank === 1 ? 42 : rank === 2 ? 30 : 18) * quality) }, (_, n) => ({
+      a: n * 2.39996 + rand(-0.2, 0.2), v: rand(0.2, 0.9), size: rand(8, 17), phase: rand(0, tau),
+    })),
+  }));
+  const ready = (key) => ktCineImages[key]?.complete && ktCineImages[key].naturalWidth > 0;
+  function sprite(key, x, y, w, h, alpha, angle = 0, blend = "source-over") {
+    if (!ctx || alpha <= 0.001 || !ready(key)) return;
+    ctx.save();
+    ctx.globalAlpha = ktClamp01(alpha);
+    ctx.globalCompositeOperation = blend;
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.drawImage(ktCineImages[key], -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+
+  let W = 0, H = 0, D = 0;
+  function tick(now) {
+    if (epoch !== ktRun) return;
+    const t = now - startTime;
+    const seconds = t / 1000;
+    const end = cfg.duration + cfg.after;
+    const finish = smooth((end - t) / 1100);
+    const shake = cfg.rings.reduce((sum, r) => {
+      const p = (t - r) / 530;
+      return sum + (p >= 0 && p <= 1 ? Math.sin(22 * p) * Math.pow(1 - p, 2) : 0);
+    }, 0) * [0, 9, 5, 2][rank];
+    canvas.style.transform = "translate3d(" + shake + "px," + shake * 0.35 + "px,0)";
+
+    if (ctx) {
+      const w = canvas.clientWidth || window.innerWidth;
+      const h = canvas.clientHeight || window.innerHeight;
+      const d = Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.8);
+      if (W !== w || H !== h || D !== d) {
+        W = w; H = h; D = d;
+        canvas.width = Math.round(w * d);
+        canvas.height = Math.round(h * d);
+      }
+      ctx.setTransform(D, 0, 0, D, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      const S = Math.min(W, H), cx = W / 2, cy = H / 2, side = Math.max(W, H);
+
+      const bloom = smooth(t / 430) * finish;
+      sprite("rays", cx, cy, side * 1.5, side * 1.5, bloom * (rank === 1 ? 0.72 : rank === 2 ? 0.52 : 0.32), seconds * 0.085, "screen");
+
+      for (const r of cfg.rings) {
+        const p = (t - r) / 2100;
+        if (p >= 0 && p < 1) {
+          const radius = S * (0.18 + 1.58 * (1 - Math.pow(1 - p, 2)));
+          sprite("ring", cx, cy, radius * 2, radius * 2, (1 - p) * smooth(p / 0.12) * 0.95, 0, "screen");
+        }
+      }
+      for (const b of bursts) {
+        const p = (t - b.at) / 2400;
+        if (p < 0 || p > 1) continue;
+        const fade = smooth(p / 0.08) * smooth((1 - p) / 0.37) * finish;
+        const sz = S * b.size * (0.2 + 1.45 * Math.pow(p, 0.6));
+        sprite(b.key, W * b.x, H * b.y, sz, sz, fade * 0.92, b.angle, "screen");
+        for (const k of b.particles) {
+          const dist = S * 0.4 * k.v * (1 - Math.exp(-p * 3));
+          sprite("spark", W * b.x + Math.cos(k.a) * dist, H * b.y + Math.sin(k.a) * dist + p * p * S * 0.1, k.size, k.size, fade * (0.55 + 0.45 * Math.sin(k.phase + p * 22) ** 2), k.a, "screen");
+        }
+      }
+      for (const p of dust) {
+        const y = (((p.y - seconds * p.speed) % 1) + 1) % 1 * H;
+        const x = p.x * W + Math.sin(seconds * 0.65 + p.phase) * 23;
+        const alpha = bloom * p.z * (0.32 + 0.5 * Math.sin(seconds * 1.8 + p.phase) ** 2);
+        sprite(p.ribbon ? "ribbon" : "spark", x, y, p.size * p.z, p.size * p.z, alpha, seconds * p.spin + p.phase, p.ribbon ? "source-over" : "screen");
+      }
+      for (const g of rain) {
+        const p = (t - g.delay) / g.dur;
+        if (p < 0 || p > 1) continue;
+        const size = S * 0.12 * g.z;
+        const alpha = smooth(p / 0.08) * smooth((1 - p) / 0.13) * finish;
+        sprite(g.key, W * g.x + Math.sin(g.phase + p * 3) * S * 0.08, -size + (H + size * 2) * p, size, size, alpha, g.rot + g.spin * p);
+      }
+      const appear = smooth((t - cfg.giftAt) / 850);
+      const disappear = 1 - smooth((t - cfg.duration + 420) / 650);
+      const magic = appear * disappear;
+      sprite("circle", cx, cy + S * 0.19, S * 0.72, S * 0.27, magic * 0.9, 0, "screen");
+      // 흰 화면 번쩍임 대신, 결과 공개 직전 단 한 번의 부드러운 빛 번짐만 사용
+      const p2 = (t - (cfg.duration - 350)) / 1450;
+      if (p2 >= 0 && p2 <= 1) sprite("core", cx, cy, S * (0.55 + 1.4 * p2), S * (0.55 + 1.4 * p2), Math.sin(Math.PI * p2) * 0.92, 0, "screen");
+    }
+
+    const enter = smooth((t - cfg.giftAt) / 900);
+    const leave = 1 - smooth((t - cfg.duration + 300) / 550);
+    const open = smooth((t - cfg.lidAt) / (cfg.duration - cfg.lidAt - 150));
+    gift.style.opacity = enter * leave;
+    gift.style.transform = "translate(-50%,-50%) translateY(" + ((1 - enter) * -160 + Math.sin(seconds * 1.5) * 7) + "px) scale(" + (0.64 + 0.36 * enter) * [1, 1, 0.96, 0.92][rank] + ") rotate(" + Math.sin(seconds * 0.65) * 2 + "deg)";
+    lid.style.transform = "translate(-50%," + ([0, -66, -70, -64][rank] - open * 145) + "%) rotate(" + -18 * open + "deg)";
+    body.style.transform = "translate(-50%,-5%)";
+    light.style.opacity = enter * leave * open;
+    light.style.transform = "translate(-50%,-50%) scale(" + (0.3 + 1.6 * open) + ")";
+
+    if (t < end) ktCineFrame = requestAnimationFrame(tick);
+    else ktStopCinematic();
+  }
+  gift.className = "kt-cine-gift active kt-cine-rank-" + rank;
+  ktCineFrame = requestAnimationFrame(tick);
 }
 
 // ── 상태 관리 ──
@@ -149,6 +347,10 @@ function freshRunState(config) {
 function showStep(stepId) {
   document.querySelectorAll(".kuji-step").forEach((el) => (el.style.display = "none"));
   document.getElementById(stepId).style.display = "";
+  // 인트로는 <main> 바깥의 독립 전체화면 섹션이라, <main>이 같이 flex:1을 나눠가지면
+  // 인트로 영역이 절반으로 눌려 보인다. 인트로일 땐 <main> 자체를 완전히 꺼준다.
+  const main = document.querySelector(".kuji-page-wrap");
+  if (main) main.style.display = stepId === "kuji-step-intro" ? "none" : "";
 }
 
 // ══════════ 세팅 화면 ══════════
@@ -228,6 +430,7 @@ function tierById(id) {
 }
 
 function enterPlayScreen() {
+  kujiCloseConfigModal();
   showStep("kuji-step-play");
   document.querySelector(".kuji-nav").style.display = "none";
   document.querySelector(".kuji-page-wrap").classList.add("kuji-play-mode");
@@ -353,6 +556,7 @@ function commitDraw(tierId, idx) {
 
 // ══════════ 티켓 개봉 연출: 확대 → 40조각 롤링 커브 찢기 → 반짝 → 결과 ══════════
 let ktFrame = 0;
+let ktChargeFrame = 0;
 let ktRun = 0;
 const KT_COVER = "assets/kuji/ticket-cover-v2.png";
 const ktStrips = Array.from({ length: 40 }, () => {
@@ -372,11 +576,16 @@ function ktLater(fn, t) {
 function ktReset() {
   ktRun++;
   cancelAnimationFrame(ktFrame);
+  cancelAnimationFrame(ktChargeFrame);
+  ktStopCinematic();
   document.getElementById("kt-overlay").querySelectorAll(".kt-spark,.kt-paper").forEach((n) => n.remove());
   document.getElementById("kt-stage").className = "kt-stage";
   document.getElementById("kt-fx").className = "kt-fx";
   document.getElementById("kt-flash").className = "kt-flash";
-  document.getElementById("kt-result").className = "kt-result";
+  document.getElementById("kt-result").className = "kt-result kt-plaque-result";
+  document.getElementById("kt-charge").className = "kt-charge";
+  document.getElementById("kt-motes").replaceChildren();
+  document.getElementById("kt-mote-core").style.opacity = 0;
   const cover = document.getElementById("kt-cover");
   cover.style.clipPath = "inset(0)";
   cover.style.opacity = 1;
@@ -386,9 +595,9 @@ function ktReset() {
   document.getElementById("kt-prize-text").style.opacity = 0;
 }
 
-function ktScatter() {
+function ktScatter(count = 44) {
   const overlay = document.getElementById("kt-overlay");
-  for (let i = 0; i < 44; i++) {
+  for (let i = 0; i < count; i++) {
     const n = document.createElement("i");
     n.className = i % 3 === 0 ? "kt-paper" : "kt-spark";
     if (n.className === "kt-paper") {
@@ -419,7 +628,7 @@ function kujiTearCurve(t) {
 }
 const KT_TEAR_DURATION = 2600;
 
-function ktTear() {
+function ktTear(onDone) {
   const startTime = performance.now();
   const id = ktRun;
   const fold = document.getElementById("kt-fold");
@@ -485,21 +694,159 @@ function ktTear() {
       cover.style.opacity = 0;
       fold.style.opacity = 0;
       edge.style.opacity = 0;
-      // 등수 공개는 이후 공통 긴장 연출이 끝난 뒤(burst 타이밍)에 이뤄진다
+      onDone();
     }
   }
   ktFrame = requestAnimationFrame(tick);
+}
+
+// 다 뜯긴 직후: 주변에서 중앙으로 18개 빛 입자가 모여드는 긴장 연출 (연속 rAF, 계단식 밝기 없음)
+function ktChargeThenReveal(rankVisual, isLastOne) {
+  const id = ktRun;
+  const startTime = performance.now();
+  const N = 18;
+  const radiusX = Math.min(window.innerWidth * 0.58, 630);
+  const radiusY = Math.min(window.innerHeight * 0.64, 530);
+  const charge = document.getElementById("kt-charge");
+  const core = document.getElementById("kt-mote-core");
+  const motesWrap = document.getElementById("kt-motes");
+  charge.className = "kt-charge active";
+  const items = Array.from({ length: N }, (_, i) => {
+    const el = document.createElement("div");
+    el.className = "kt-mote";
+    const tail = document.createElement("img");
+    tail.className = "kt-mote-trail";
+    tail.src = KT_ASSET + "fx-mote-trail.png";
+    tail.alt = "";
+    const head = document.createElement("img");
+    head.className = "kt-mote-head";
+    head.src = KT_ASSET + "fx-mote-spark.png";
+    head.alt = "";
+    el.append(tail, head);
+    motesWrap.append(el);
+    const a = (i * 2 * Math.PI) / N + (Math.random() - 0.5) * 0.25;
+    const dist = 0.75 + Math.random() * 0.28;
+    return {
+      el,
+      x: Math.cos(a) * radiusX * dist,
+      y: Math.sin(a) * radiusY * dist,
+      delay: i * 48 + Math.random() * 115,
+      duration: 1150 + Math.random() * 240,
+      curve: (i % 2 ? 1 : -1) * (0.14 + Math.random() * 0.14),
+    };
+  });
+  function tick(now) {
+    if (id !== ktRun) return;
+    const elapsed = now - startTime;
+    const t = ktClamp01(elapsed / KT_CHARGE_DURATION);
+    let gathered = 0;
+    for (const m of items) {
+      const p = ktClamp01((elapsed - m.delay) / m.duration);
+      const move = Math.pow(p, 1.75);
+      const curve = Math.sin(Math.PI * p) * m.curve;
+      const x = m.x * (1 - move) - m.y * curve;
+      const y = m.y * (1 - move) + m.x * curve;
+      const next = ktClamp01(p + 0.008);
+      const nextMove = Math.pow(next, 1.75);
+      const nextCurve = Math.sin(Math.PI * next) * m.curve;
+      const nx = m.x * (1 - nextMove) - m.y * nextCurve;
+      const ny = m.y * (1 - nextMove) + m.x * nextCurve;
+      const angle = (Math.atan2(ny - y, nx - x) * 180) / Math.PI;
+      const alpha = ktClamp01(p / 0.12) * ktClamp01((1 - p) / 0.11);
+      m.el.style.opacity = alpha;
+      m.el.style.transform = "translate3d(" + x + "px," + y + "px,0) translate(-50%,-50%) rotate(" + angle + "deg) scale(" + (0.63 + 0.37 * move) + ")";
+      gathered += smoothstep01(p);
+    }
+    const accumulation = ktClamp01(gathered / N);
+    core.style.opacity = 0.025 + 0.94 * smoothstep01(accumulation);
+    core.style.transform = "translate(-50%,-50%) scale(" + (0.47 + 0.57 * smoothstep01(accumulation)) + ")";
+    if (t < 1) {
+      ktChargeFrame = requestAnimationFrame(tick);
+    } else {
+      motesWrap.replaceChildren();
+      ktRevealBurst(rankVisual, isLastOne);
+    }
+  }
+  ktChargeFrame = requestAnimationFrame(tick);
+}
+
+// 긴장 연출이 끝나는 순간: 등수별로 다른 연출이 터지며 상품 공개 (1~3등은 캔버스 시네마틱 추가)
+function ktRevealBurst(rankVisual, isLastOne) {
+  document.getElementById("kt-stage").classList.add("done");
+
+  const fx = document.getElementById("kt-fx");
+  fx.src = isLastOne ? FX_LASTONE_IMAGE : FX_BY_RANK[rankVisual - 1];
+  fx.style.setProperty("--fx-ms", KT_PRIMARY_FX_MS[rankVisual - 1] + "ms");
+  fx.style.setProperty("--fx-opacity", KT_FX_OPACITY[rankVisual - 1]);
+  fx.className = "kt-fx";
+  void fx.offsetWidth;
+  fx.classList.add("burst");
+  document.getElementById("kt-flash").classList.add("go");
+
+  ktLater(() => {
+    const charge = document.getElementById("kt-charge");
+    if (charge.classList.contains("active")) charge.className = "kt-charge fade";
+  }, 120);
+
+  if (rankVisual <= 6) ktScatter(KT_SCATTER_COUNTS[rankVisual - 1]);
+
+  if (rankVisual <= 3) {
+    // 1~3등은 선물상자가 실제로 다 열린 순간에만 등수를 확인할 수 있게 함 (쪼이는 맛 유지)
+    ktCinematic(rankVisual);
+    const boxOpenDoneAt = KT_CINE_CONFIG[rankVisual].duration;
+    ktLater(() => {
+      document.getElementById("kt-rank").style.opacity = 1;
+      document.getElementById("kt-prize-text").style.opacity = 1;
+    }, boxOpenDoneAt);
+    ktLater(ktShowPrize, boxOpenDoneAt);
+  } else {
+    document.getElementById("kt-rank").style.opacity = 1;
+    document.getElementById("kt-prize-text").style.opacity = 1;
+    ktLater(ktShowPrize, KT_CELEBRATION_MS[rankVisual - 1]);
+  }
+}
+
+function ktShowPrize() {
+  document.getElementById("kt-stage").classList.add("done");
+  document.getElementById("kt-result").classList.add("show");
+}
+
+// 실제 상품명을 금박 명판에 한 글자(grapheme)씩 새기듯 표시 (이미지/하드코딩 문구 없이 실제 DB 텍스트 그대로)
+function ktPrepareTextPlaque(rankVisual, rankLabel, prizeName) {
+  const result = document.getElementById("kt-result");
+  const name = document.getElementById("kt-prize-name");
+  const rankEl = document.getElementById("kt-result-rank");
+  const text = String(prizeName ?? "크리스마스 선물");
+  const glyphs =
+    typeof Intl.Segmenter === "function"
+      ? Array.from(new Intl.Segmenter("ko", { granularity: "grapheme" }).segment(text), (x) => x.segment)
+      : Array.from(text);
+  result.setAttribute("data-rank", String(rankVisual));
+  rankEl.textContent = rankLabel;
+  name.setAttribute("aria-label", text);
+  const high = rankVisual <= 3;
+  const lead = high ? { 1: 520, 2: 400, 3: 280 }[rankVisual] : 90;
+  const stagger = high ? Math.min(65, 850 / Math.max(1, glyphs.length - 1)) : 0;
+  // 긴 이름은 글자 크기를 줄여서라도 잘리지 않게(줄바꿈/스크롤은 CSS가 처리)
+  name.style.setProperty("--name-size", glyphs.length > 42 ? "3.9vw" : glyphs.length > 23 ? "5.6vw" : glyphs.length > 12 ? "7.4vw" : "10vw");
+  result.style.setProperty("--sweep-delay", Math.round(lead + stagger * Math.max(0, glyphs.length - 1) + 300) + "ms");
+  const parts = glyphs.map((char, i) => {
+    const span = document.createElement("span");
+    span.className = "kt-glyph";
+    span.textContent = char;
+    span.setAttribute("aria-hidden", "true"); // 스크린리더는 name의 aria-label로 전체 상품명을 한 번만 읽음
+    span.style.setProperty("--glyph-delay", Math.round(lead + i * stagger) + "ms");
+    return span;
+  });
+  name.replaceChildren(...parts);
 }
 
 function openTearReveal(tier, ticketIndex, isLastOne) {
   const rankVisual = mapTierToVisualRank(tier);
   document.getElementById("kt-rank").textContent = tier.label;
   document.getElementById("kt-prize-text").textContent = tier.prizeName;
-  document.getElementById("kt-result-rank").textContent = tier.label;
-  document.getElementById("kt-result-prize").textContent = tier.prizeName;
-  document.getElementById("kt-result-prize-img").src = PRIZE_CARD_IMAGES[rankVisual - 1];
+  ktPrepareTextPlaque(rankVisual, tier.label, tier.prizeName);
   document.getElementById("kt-selected-number").innerHTML = renderTicketNumber(ticketIndex + 1);
-  document.getElementById("kt-fx").src = FX_ANTICIPATION_IMAGE;
 
   ktReset();
   const overlay = document.getElementById("kt-overlay");
@@ -518,32 +865,7 @@ function openTearReveal(tier, ticketIndex, isLastOne) {
     document.getElementById("kt-result").classList.add("show");
     return;
   }
-  const tearEnd = 700 + KT_TEAR_DURATION;
-  const burstAt = tearEnd + KT_ANTICIPATION_DURATION;
-  ktLater(ktTear, 700);
-  // 다 뜯긴 직후: 등수와 무관한 공통 "뭐가 나올지" 긴장 연출 (약 2초)
-  ktLater(() => {
-    const fx = document.getElementById("kt-fx");
-    fx.src = FX_ANTICIPATION_IMAGE;
-    fx.style.animationDuration = KT_ANTICIPATION_DURATION + "ms";
-    fx.classList.add("charge");
-  }, tearEnd);
-  // 긴장 연출이 끝나는 순간: 등수별로 다른 연출이 터지며 상품 공개
-  ktLater(() => {
-    const fx = document.getElementById("kt-fx");
-    fx.classList.remove("charge");
-    fx.style.animationDuration = "";
-    fx.src = isLastOne ? FX_LASTONE_IMAGE : FX_BY_RANK[rankVisual - 1];
-    document.getElementById("kt-rank").style.opacity = 1;
-    document.getElementById("kt-prize-text").style.opacity = 1;
-    document.getElementById("kt-flash").classList.add("go");
-    fx.classList.add("burst");
-    ktScatter();
-  }, burstAt);
-  ktLater(() => {
-    stage.classList.add("done");
-    document.getElementById("kt-result").classList.add("show");
-  }, burstAt + 900);
+  ktLater(() => ktTear(() => ktChargeThenReveal(rankVisual, isLastOne)), 700);
 }
 
 document.getElementById("kt-close").addEventListener("click", () => {
@@ -569,7 +891,8 @@ document.getElementById("kuji-new-btn").addEventListener("click", () => {
   renderSoundGrid();
   document.querySelector(".kuji-nav").style.display = "";
   document.querySelector(".kuji-page-wrap").classList.remove("kuji-play-mode");
-  showStep("kuji-step-config");
+  showStep("kuji-step-intro");
+  kujiOpenConfigModal();
 });
 
 document.getElementById("kuji-restart-btn").addEventListener("click", () => {
@@ -604,9 +927,81 @@ function initSnow() {
   }
 }
 
+// 인트로 화면 전용 눈 (8종 PNG 눈 결정, 크기/투명도/회전/속도 다양화). 모션 줄이기 시 자동 중지.
+function ktMountIntroSnow(container, assetBase) {
+  if (!container) return () => {};
+  assetBase = assetBase || "assets/kuji/intro/";
+  const root = container.querySelector(".kuji-intro-snow") || document.createElement("div");
+  root.className = "kuji-intro-snow";
+  root.setAttribute("aria-hidden", "true");
+  if (!root.parentNode) container.append(root);
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function render() {
+    root.replaceChildren();
+    if (motion.matches) return;
+    const mobile = container.clientWidth < 700;
+    const count = mobile ? 25 : 48;
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const fragment = document.createDocumentFragment();
+    for (let i = 0; i < count; i++) {
+      const image = document.createElement("img");
+      image.src = assetBase + "snowflake-" + String(1 + (i % 8)).padStart(2, "0") + ".png";
+      image.alt = "";
+      image.decoding = "async";
+      image.draggable = false;
+      const near = i % 5 === 0;
+      const size = near ? rand(16, 27) : rand(8, 17);
+      const duration = near ? rand(8, 13) : rand(15, 26);
+      const vars = {
+        "--x": rand(-3, 100) + "%",
+        "--size": size + "px",
+        "--alpha": near ? rand(0.55, 0.85) : rand(0.24, 0.63),
+        "--duration": duration + "s",
+        "--delay": -rand(0, duration) + "s",
+        "--drift": rand(-42, 42) + "px",
+        "--r0": rand(0, 360) + "deg",
+        "--r1": rand(-380, 380) + "deg",
+      };
+      for (const k in vars) image.style.setProperty(k, vars[k]);
+      fragment.append(image);
+    }
+    root.append(fragment);
+  }
+  render();
+  motion.addEventListener?.("change", render);
+  return () => {
+    motion.removeEventListener?.("change", render);
+    root.replaceChildren();
+  };
+}
+
 window.addEventListener("resize", () => {
   if (kujiState && document.getElementById("kuji-step-play").style.display !== "none") {
     renderTicketBoard();
+  }
+});
+
+// ══════════ 세팅 모달 (입장하기 클릭 시 열림: X/바깥 클릭/ESC로 인트로 화면으로 복귀) ══════════
+function kujiOpenConfigModal() {
+  document.getElementById("kuji-config-modal").classList.add("active");
+}
+function kujiCloseConfigModal() {
+  document.getElementById("kuji-config-modal").classList.remove("active");
+}
+document.getElementById("kuji-intro-enter-btn").addEventListener("click", () => {
+  const saved = loadKujiState();
+  if (saved && saved.tiers && saved.tiers.length) {
+    kujiState = saved;
+    enterPlayScreen();
+  } else {
+    kujiOpenConfigModal();
+  }
+});
+document.getElementById("kuji-config-close").addEventListener("click", kujiCloseConfigModal);
+document.getElementById("kuji-config-backdrop").addEventListener("click", kujiCloseConfigModal);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.getElementById("kuji-config-modal").classList.contains("active")) {
+    kujiCloseConfigModal();
   }
 });
 
@@ -616,12 +1011,7 @@ window.addEventListener("resize", () => {
   renderTierRows(pendingTierCount);
   renderSoundGrid();
   initSnow();
-
-  const saved = loadKujiState();
-  if (saved && saved.tiers && saved.tiers.length) {
-    kujiState = saved;
-    enterPlayScreen();
-  } else {
-    showStep("kuji-step-config");
-  }
+  ktMountIntroSnow(document.getElementById("kuji-step-intro"));
+  ktPreloadCinematic();
+  showStep("kuji-step-intro");
 })();
