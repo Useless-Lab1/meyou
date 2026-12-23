@@ -33,6 +33,7 @@
     <button class="kuji-bgm-btn kuji-bgm-vol-down" type="button" aria-label="배경음악 작게">−</button>
     <button class="kuji-bgm-btn kuji-bgm-mute" type="button" aria-label="배경음악 음소거">🔊</button>
     <button class="kuji-bgm-btn kuji-bgm-vol-up" type="button" aria-label="배경음악 크게">＋</button>
+    <button class="kuji-bgm-btn kuji-settings-open" type="button" aria-label="사운드 설정 열기">⚙️</button>
   </div>
   <div class="kuji-intro-decor" aria-hidden="true">
     <img class="kuji-intro-tree-left" src="assets/kuji/intro/intro-tree-left.png" alt="">
@@ -69,6 +70,7 @@
             <button class="kuji-bgm-btn kuji-bgm-vol-down" type="button" aria-label="배경음악 작게">−</button>
             <button class="kuji-bgm-btn kuji-bgm-mute" type="button" aria-label="배경음악 음소거">🔊</button>
             <button class="kuji-bgm-btn kuji-bgm-vol-up" type="button" aria-label="배경음악 크게">＋</button>
+            <button class="kuji-bgm-btn kuji-settings-open" type="button" aria-label="사운드 설정 열기">⚙️</button>
           </div>
           <div class="kuji-stock-label">남은 수량 <b id="kuji-stock-remaining">0</b> / <span id="kuji-stock-total">0</span></div>
           <button class="btn-ghost kuji-small-btn" id="kuji-new-btn">새로 만들기</button>
@@ -108,6 +110,36 @@
       </table>
     </div>
     <button class="kuji-batch-confirm" id="kuji-multi-result-confirm">확인</button>
+  </div>
+</div>
+
+<!-- ══ ⚙️ 사운드 설정 모달 (전체/카테고리별 볼륨·음소거) ══ -->
+<div class="kuji-settings-modal" id="kuji-settings-modal" role="dialog" aria-modal="true" aria-label="사운드 설정">
+  <div class="kuji-config-backdrop" id="kuji-settings-backdrop"></div>
+  <div class="kuji-settings-panel">
+    <button class="kuji-config-close" id="kuji-settings-close" aria-label="닫기">×</button>
+    <h2 class="kuji-settings-title">⚙️ 사운드 설정</h2>
+
+    <div class="kuji-settings-row kuji-settings-master">
+      <div class="kuji-settings-row-label">전체 소리</div>
+      <input type="range" class="kuji-settings-slider" id="kuji-settings-master-volume" min="0" max="100" value="100" aria-label="전체 소리 크기">
+      <button class="kuji-bgm-btn kuji-settings-mute" id="kuji-settings-master-mute" type="button" aria-label="전체 음소거">🔊</button>
+    </div>
+    <div class="kuji-settings-row">
+      <div class="kuji-settings-row-label">배경음악(BGM)</div>
+      <input type="range" class="kuji-settings-slider" id="kuji-settings-bgm-volume" min="0" max="100" value="35" aria-label="배경음악 크기">
+      <button class="kuji-bgm-btn kuji-settings-mute" id="kuji-settings-bgm-mute" type="button" aria-label="배경음악 음소거">🔊</button>
+    </div>
+    <div class="kuji-settings-row">
+      <div class="kuji-settings-row-label">티켓 뜯는 소리</div>
+      <input type="range" class="kuji-settings-slider" id="kuji-settings-tear-volume" min="0" max="100" value="85" aria-label="티켓 효과음 크기">
+      <button class="kuji-bgm-btn kuji-settings-mute" id="kuji-settings-tear-mute" type="button" aria-label="티켓 효과음 음소거">🔊</button>
+    </div>
+    <div class="kuji-settings-row kuji-settings-row-pending">
+      <div class="kuji-settings-row-label">1~5등 당첨 음악 <span class="kuji-settings-soon">(준비중)</span></div>
+      <input type="range" class="kuji-settings-slider" id="kuji-settings-ranksongs-volume" min="0" max="100" value="70" aria-label="당첨 음악 크기">
+      <button class="kuji-bgm-btn kuji-settings-mute" id="kuji-settings-ranksongs-mute" type="button" aria-label="당첨 음악 음소거">🔊</button>
+    </div>
   </div>
 </div>
 

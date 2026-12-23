@@ -745,10 +745,8 @@ const KT_COVER = "assets/kuji/ticket-cover-v2.png";
 // 실제 티켓 확대(pick) / 절취(tear) 음원. tear는 운영 사이트의 KT_TEAR_DURATION(2600ms)에 맞춘 전용 파일.
 const ktTicketPickAudio = new Audio("assets/kuji/audio/sfx-ticket-pick.wav");
 ktTicketPickAudio.preload = "auto";
-ktTicketPickAudio.volume = 0.85;
 const ktTicketTearAudio = new Audio("assets/kuji/audio/sfx-ticket-tear-2600.wav");
 ktTicketTearAudio.preload = "auto";
-ktTicketTearAudio.volume = 0.85;
 
 // ══════════ 배경음악(인트로~뽑기판 브라우징 구간, 5곡 은은하게 롤링) ══════════
 const KUJI_BGM_PLAYLIST = [
@@ -760,21 +758,60 @@ const KUJI_BGM_PLAYLIST = [
 ];
 const kujiBgmAudio = new Audio();
 kujiBgmAudio.preload = "auto";
-kujiBgmAudio.volume = 0.35;
 let kujiBgmIndex = 0;
-let kujiBgmUserMuted = false; // 사용자가 직접 누른 음소거 상태
 let kujiBgmDucked = false; // 뽑기 연출 중(선택~결과 닫힐 때까지) 임시 음소거
 
-function kujiBgmApplyMuteState() {
-  kujiBgmAudio.muted = kujiBgmUserMuted || kujiBgmDucked;
+// ══════════ 통합 사운드 설정 (⚙️ 설정창: 전체 + 카테고리별 볼륨/음소거, localStorage에 저장) ══════════
+const KUJI_AUDIO_SETTINGS_KEY = "meyouKujiAudioSettings_v1";
+function kujiLoadAudioSettings() {
+  try {
+    const raw = localStorage.getItem(KUJI_AUDIO_SETTINGS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
 }
+const kujiAudioSettings = Object.assign(
+  {
+    master: { volume: 1, muted: false },
+    bgm: { volume: 0.35, muted: false },
+    tear: { volume: 0.85, muted: false },
+    rankSongs: { volume: 0.7, muted: false }, // 1~5등 당첨 음악(추후 음원 연결 예정, 설정값만 미리 준비)
+  },
+  kujiLoadAudioSettings()
+);
+function kujiSaveAudioSettings() {
+  localStorage.setItem(KUJI_AUDIO_SETTINGS_KEY, JSON.stringify(kujiAudioSettings));
+}
+function kujiEffectiveMuted(key) {
+  return key === "master" ? kujiAudioSettings.master.muted : kujiAudioSettings[key].muted || kujiAudioSettings.master.muted;
+}
+function kujiApplyBgmAudioState() {
+  kujiBgmAudio.volume = ktClamp01(kujiAudioSettings.bgm.volume * kujiAudioSettings.master.volume);
+  kujiBgmAudio.muted = kujiEffectiveMuted("bgm") || kujiBgmDucked;
+}
+function kujiApplyTearAudioState() {
+  const v = ktClamp01(kujiAudioSettings.tear.volume * kujiAudioSettings.master.volume);
+  const m = kujiEffectiveMuted("tear");
+  ktTicketPickAudio.volume = v;
+  ktTicketPickAudio.muted = m;
+  ktTicketTearAudio.volume = v;
+  ktTicketTearAudio.muted = m;
+}
+function kujiApplyAllAudioState() {
+  kujiApplyBgmAudioState();
+  kujiApplyTearAudioState();
+  // rankSongs(1~5등 당첨 음악): 음원 연결 시 여기서 함께 적용
+}
+kujiApplyAllAudioState();
+
 function kujiBgmDuck() {
   kujiBgmDucked = true;
-  kujiBgmApplyMuteState();
+  kujiApplyBgmAudioState();
 }
 function kujiBgmUnduck() {
   kujiBgmDucked = false;
-  kujiBgmApplyMuteState();
+  kujiApplyBgmAudioState();
 }
 function kujiBgmPlayTrack(i) {
   kujiBgmIndex = ((i % KUJI_BGM_PLAYLIST.length) + KUJI_BGM_PLAYLIST.length) % KUJI_BGM_PLAYLIST.length;
@@ -790,27 +827,95 @@ function kujiBgmStart() {
 // 브라우저 자동재생 정책 대응: 페이지 첫 사용자 동작에서 재생 시작(인트로 화면부터 자연스럽게 흐르도록)
 ["pointerdown", "keydown"].forEach((evt) => document.addEventListener(evt, kujiBgmStart, { once: true }));
 
-// 인트로/뽑기 화면 양쪽에 컨트롤이 각각 하나씩 있어 전부 같은 class로 동기화
+// 인트로/뽑기 화면 소형 BGM 버튼 (⚙️ 설정창의 BGM 슬라이더와 값 공유, 양방향 동기화)
 document.querySelectorAll(".kuji-bgm-vol-down").forEach((btn) =>
   btn.addEventListener("click", () => {
-    kujiBgmAudio.volume = Math.max(0, +(kujiBgmAudio.volume - 0.1).toFixed(2));
+    kujiAudioSettings.bgm.volume = ktClamp01(kujiAudioSettings.bgm.volume - 0.1);
+    kujiApplyBgmAudioState();
+    kujiSaveAudioSettings();
+    kujiSyncSettingsUI();
   })
 );
 document.querySelectorAll(".kuji-bgm-vol-up").forEach((btn) =>
   btn.addEventListener("click", () => {
-    kujiBgmAudio.volume = Math.min(1, +(kujiBgmAudio.volume + 0.1).toFixed(2));
+    kujiAudioSettings.bgm.volume = ktClamp01(kujiAudioSettings.bgm.volume + 0.1);
+    kujiApplyBgmAudioState();
+    kujiSaveAudioSettings();
+    kujiSyncSettingsUI();
   })
 );
 document.querySelectorAll(".kuji-bgm-mute").forEach((btn) =>
   btn.addEventListener("click", () => {
-    kujiBgmUserMuted = !kujiBgmUserMuted;
-    kujiBgmApplyMuteState();
-    document.querySelectorAll(".kuji-bgm-mute").forEach((b) => {
-      b.textContent = kujiBgmUserMuted ? "🔇" : "🔊";
-      b.classList.toggle("muted", kujiBgmUserMuted);
-    });
+    kujiAudioSettings.bgm.muted = !kujiAudioSettings.bgm.muted;
+    kujiApplyBgmAudioState();
+    kujiSaveAudioSettings();
+    kujiSyncSettingsUI();
   })
 );
+
+// ══════════ ⚙️ 사운드 설정 모달 ══════════
+function kujiSyncSettingsUI() {
+  [
+    ["master", "kuji-settings-master-volume", "kuji-settings-master-mute"],
+    ["bgm", "kuji-settings-bgm-volume", "kuji-settings-bgm-mute"],
+    ["tear", "kuji-settings-tear-volume", "kuji-settings-tear-mute"],
+    ["rankSongs", "kuji-settings-ranksongs-volume", "kuji-settings-ranksongs-mute"],
+  ].forEach(([key, sliderId, muteId]) => {
+    const slider = document.getElementById(sliderId);
+    const muteBtn = document.getElementById(muteId);
+    if (slider) slider.value = Math.round(kujiAudioSettings[key].volume * 100);
+    if (muteBtn) {
+      const muted = kujiEffectiveMuted(key);
+      muteBtn.textContent = muted ? "🔇" : "🔊";
+      muteBtn.classList.toggle("muted", muted);
+    }
+  });
+  document.querySelectorAll(".kuji-bgm-mute").forEach((b) => {
+    const muted = kujiEffectiveMuted("bgm");
+    b.textContent = muted ? "🔇" : "🔊";
+    b.classList.toggle("muted", muted);
+  });
+}
+function kujiWireSettingsRow(key, sliderId, muteId, applyFn) {
+  const slider = document.getElementById(sliderId);
+  const muteBtn = document.getElementById(muteId);
+  if (slider) {
+    slider.addEventListener("input", () => {
+      kujiAudioSettings[key].volume = ktClamp01(slider.value / 100);
+      applyFn();
+      kujiSaveAudioSettings();
+      kujiSyncSettingsUI();
+    });
+  }
+  if (muteBtn) {
+    muteBtn.addEventListener("click", () => {
+      kujiAudioSettings[key].muted = !kujiAudioSettings[key].muted;
+      applyFn();
+      kujiSaveAudioSettings();
+      kujiSyncSettingsUI();
+    });
+  }
+}
+kujiWireSettingsRow("master", "kuji-settings-master-volume", "kuji-settings-master-mute", kujiApplyAllAudioState);
+kujiWireSettingsRow("bgm", "kuji-settings-bgm-volume", "kuji-settings-bgm-mute", kujiApplyBgmAudioState);
+kujiWireSettingsRow("tear", "kuji-settings-tear-volume", "kuji-settings-tear-mute", kujiApplyTearAudioState);
+kujiWireSettingsRow("rankSongs", "kuji-settings-ranksongs-volume", "kuji-settings-ranksongs-mute", () => {});
+
+function kujiOpenSettingsModal() {
+  kujiSyncSettingsUI();
+  document.getElementById("kuji-settings-modal").classList.add("active");
+}
+function kujiCloseSettingsModal() {
+  document.getElementById("kuji-settings-modal").classList.remove("active");
+}
+document.querySelectorAll(".kuji-settings-open").forEach((btn) => btn.addEventListener("click", kujiOpenSettingsModal));
+document.getElementById("kuji-settings-close").addEventListener("click", kujiCloseSettingsModal);
+document.getElementById("kuji-settings-backdrop").addEventListener("click", kujiCloseSettingsModal);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.getElementById("kuji-settings-modal").classList.contains("active")) {
+    kujiCloseSettingsModal();
+  }
+});
 const ktStrips = Array.from({ length: 40 }, () => {
   const el = document.createElement("div");
   el.className = "kt-fold-strip";
