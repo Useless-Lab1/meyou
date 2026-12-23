@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>결과 확인</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/kuji.css?v=3">
+<style>
+  html,body{ height:auto; min-height:100%; overflow:auto; margin:0; background:#0b1b14; }
+  main{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; }
+  .kr-field{
+    width:100%; padding:12px 14px; border-radius:9px; margin:4px 0 14px;
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.25);
+    color:#f7e9ca; font-size:15px; box-sizing:border-box; text-align:center;
+  }
+  .kr-error{ display:none; color:#ff9b9b; font-size:13px; margin-top:8px; }
+  .kr-error.show{ display:block; }
+  .kr-sub{ text-align:center; color:#d1dccc; font-size:12px; margin-top:14px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="kuji-batch-panel" id="kr-gate" style="text-align:center;">
+    <img class="kuji-batch-header-art" src="assets/kuji/batch/batch-result-header.png" alt="">
+    <h2 class="kuji-batch-title">MEYOU CHRISTMAS</h2>
+    <p class="kuji-batch-subtitle">결과를 보려면 비밀번호를 입력하세요</p>
+    <img class="kuji-batch-divider" src="assets/kuji/batch/batch-result-divider.png" alt="">
+    <input type="password" id="kr-pw" class="kr-field" placeholder="비밀번호" autocomplete="off">
+    <button class="kuji-batch-confirm" id="kr-submit" type="button">확인</button>
+    <p class="kr-error" id="kr-error">비밀번호가 틀렸거나 유효하지 않은 링크예요.</p>
+    <p class="kr-sub" id="kr-nodata" style="display:none;">이 링크에는 결과 데이터가 없어요.</p>
+  </div>
+
+  <div class="kuji-batch-panel" id="kr-result" style="display:none;">
+    <img class="kuji-batch-header-art" src="assets/kuji/batch/batch-result-header.png" alt="">
+    <h2 class="kuji-batch-title">MEYOU CHRISTMAS</h2>
+    <p class="kuji-batch-subtitle">전체 당첨 정답지 (<span id="kr-count">0</span>개)</p>
+    <img class="kuji-batch-divider" src="assets/kuji/batch/batch-result-divider.png" alt="">
+    <div class="kuji-batch-table-wrap">
+      <table class="kuji-batch-table">
+        <thead><tr><th>번호</th><th>등수</th><th>상품명</th></tr></thead>
+        <tbody id="kr-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+function b64urlToBytes(b64url) {
+  let b64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+async function deriveKey(password, salt) {
+  const keyMaterial = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256" },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"]
+  );
+}
+async function tryDecrypt(password) {
+  const encoded = location.hash.slice(1);
+  const combined = b64urlToBytes(encoded);
+  const salt = combined.slice(0, 16);
+  const iv = combined.slice(16, 28);
+  const cipherBytes = combined.slice(28);
+  const key = await deriveKey(password, salt);
+  const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipherBytes);
+  return JSON.parse(new TextDecoder().decode(plainBuf));
+}
+function makeBadge(rank) {
+  const span = document.createElement("span");
+  span.className = "kuji-batch-badge";
+  span.dataset.rank = String(rank);
+  span.textContent = rank + "등";
+  return span;
+}
+function renderResult(payload) {
+  document.getElementById("kr-gate").style.display = "none";
+  const panel = document.getElementById("kr-result");
+  panel.style.display = "";
+  document.getElementById("kr-count").textContent = payload.tickets.length;
+  const tbody = document.getElementById("kr-tbody");
+  tbody.replaceChildren(
+    ...payload.tickets.map(([number, label, prizeName, rankVisual]) => {
+      const tr = document.createElement("tr");
+      if (rankVisual <= 3) tr.dataset.rank = String(rankVisual);
+      const numTd = document.createElement("td");
+      numTd.textContent = "No. " + String(number).padStart(2, "0");
+      const rankTd = document.createElement("td");
+      if (rankVisual <= 3) rankTd.append(makeBadge(rankVisual));
+      else rankTd.textContent = label;
+      const prizeTd = document.createElement("td");
+      prizeTd.textContent = prizeName;
+      tr.append(numTd, rankTd, prizeTd);
+      return tr;
+    })
+  );
+}
+async function submitPassword() {
+  const pw = document.getElementById("kr-pw").value;
+  if (!pw) return;
+  document.getElementById("kr-error").classList.remove("show");
+  try {
+    const payload = await tryDecrypt(pw);
+    renderResult(payload);
+  } catch (e) {
+    document.getElementById("kr-error").classList.add("show");
+  }
+}
+document.getElementById("kr-submit").addEventListener("click", submitPassword);
+document.getElementById("kr-pw").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") submitPassword();
+});
+if (!location.hash || location.hash.length < 2) {
+  document.getElementById("kr-pw").disabled = true;
+  document.getElementById("kr-submit").disabled = true;
+  document.getElementById("kr-nodata").style.display = "block";
+}
+</script>
+</body>
+</html>

@@ -768,6 +768,56 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// ══════════ 당첨 정답지 링크 생성 (비밀번호로 암호화, 운영 화면에는 절대 표시하지 않음) ══════════
+const KUJI_RESULT_VIEWER_PAGE = "kuji-result-4e99924a7bd924f16fcb.html";
+function kujiB64urlFromBytes(bytes) {
+  let bin = "";
+  bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function kujiDeriveKey(password, salt) {
+  const keyMaterial = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256" },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt"]
+  );
+}
+async function kujiEncryptAnswerKey(password, payload) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await kujiDeriveKey(password, salt);
+  const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(payload)));
+  const combined = new Uint8Array(salt.length + iv.length + cipherBuf.byteLength);
+  combined.set(salt, 0);
+  combined.set(iv, salt.length);
+  combined.set(new Uint8Array(cipherBuf), salt.length + iv.length);
+  return kujiB64urlFromBytes(combined);
+}
+document.getElementById("kuji-answerkey-link").addEventListener("click", async () => {
+  if (!kujiState || !kujiState.ticketPool || !kujiState.ticketPool.length) return;
+  const password = prompt("결과 링크를 열 때 사용할 비밀번호를 정해주세요. (보는 사람에게 따로 전달하세요)");
+  if (!password) return;
+  const payload = {
+    v: 1,
+    createdAt: Date.now(),
+    tickets: kujiState.ticketPool.map((tierId, idx) => {
+      const tier = tierById(tierId);
+      return [idx + 1, tier.label, tier.prizeName, mapTierToVisualRank(tier)];
+    }),
+  };
+  try {
+    const encoded = await kujiEncryptAnswerKey(password, payload);
+    const url = location.origin + location.pathname.replace(/[^/]*$/, "") + KUJI_RESULT_VIEWER_PAGE + "#" + encoded;
+    await navigator.clipboard.writeText(url);
+    alert("결과 링크가 클립보드에 복사됐어요. 비밀번호는 보는 분에게 따로(문자/구두) 전달하세요.\n이 화면에는 내용이 전혀 표시되지 않아요.");
+  } catch (e) {
+    alert("링크 생성에 실패했어요. 다시 시도해주세요.");
+  }
+});
+
 function commitDraw(tierId, idx) {
   const tier = tierById(tierId);
   tier.qtyRemaining -= 1;
