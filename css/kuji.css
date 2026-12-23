@@ -208,7 +208,6 @@ body.kuji-body{
 /* ── 🧾 결과 확인 모달 (현재 뽑기판 전체 기록, 최신이 위 — 결과표와 같은 크리스마스 금박 디자인 재사용) ── */
 .kuji-history-modal{ position:fixed; inset:0; z-index:300; display:none; place-items:center; padding:16px; }
 .kuji-history-modal.active{ display:grid; }
-.kuji-history-panel{ max-height:82vh; overflow-y:auto; }
 .kuji-history-panel .kuji-batch-table-wrap{ max-height:50vh; }
 .kuji-history-panel .kuji-batch-table th:nth-child(1){ width:30%; }
 .kuji-history-panel .kuji-batch-table th:nth-child(2){ width:18%; }
@@ -558,7 +557,7 @@ body.kuji-body{
 .kuji-multi-result-modal{ position:fixed; inset:0; z-index:300; display:none; place-items:center; padding:16px; }
 .kuji-multi-result-modal.active{ display:grid; }
 .kuji-batch-panel{
-  position:relative; isolation:isolate; z-index:1; width:min(680px,100%); max-height:82vh; overflow-y:auto;
+  position:relative; isolation:isolate; z-index:1; width:min(680px,100%); max-height:82vh;
   margin:auto; padding:24px 32px 30px; color:#f7e9ca; box-sizing:border-box;
   background:radial-gradient(ellipse at 50% 3%,#2b4634,#11271d 55%,#0b1b14);
   border:1px solid #b39254; border-radius:24px; box-shadow:0 15px 70px rgba(0,0,0,.5);
